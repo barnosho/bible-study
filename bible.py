@@ -1,0 +1,441 @@
+#!/usr/bin/env python3
+"""KJV and preaching research tools. Ask your questions in the Bible project in Codex."""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import re
+import sqlite3
+import subprocess
+import sys
+from functools import lru_cache
+
+from tools.audit import label, outline, read_labels, review
+from tools.core import (
+    CAT,
+    LIB,
+    ROOT,
+    book_names,
+    caption_path,
+    catalog,
+    clock,
+    connect,
+    parse_ref,
+    read_caption,
+    timecode,
+)
+
+
+def reference(c, s):
+    books = book_names(c.execute("SELECT DISTINCT book_id,book FROM verses"))
+    b, ch, lo, hi = parse_ref(s, books)
+    result = c.execute(
+        """SELECT * FROM verses WHERE book_id=? AND chapter=? AND verse BETWEEN ? AND ?
+                       ORDER BY verse""",
+        (b, ch, lo, hi),
+    ).fetchall()
+    if not result or (hi != 999 and result[-1]["verse"] != hi):
+        raise ValueError("That range is outside the KJV text.")
+    return b, ch, lo, hi, result
+
+
+def scripture(c, a):
+    *_, rows = reference(c, a.query)
+    for r in rows:
+        print(f"{r['book']} {r['chapter']}:{r['verse']}  {r['text']}")
+    return len(rows)
+
+
+def expression(q, phrase=False, any_word=False):
+    terms = re.findall(r"[^\W_]+", q, re.UNICODE)
+    if not terms:
+        raise ValueError("Supply words to search for.")
+    if phrase:
+        return '"' + " ".join(terms) + '"'
+    return (" OR " if any_word else " AND ").join('"' + x + '"' for x in terms)
+
+
+def find(c, a):
+    q = expression(a.query, a.phrase, a.any)
+    sql = """SELECT v.* FROM kjv_search k JOIN verses v ON v.rowid=k.rowid WHERE kjv_search MATCH ?
+           ORDER BY k.rank LIMIT ?"""
+    rows = c.execute(sql, (q, a.limit)).fetchall()
+    for r in rows:
+        print(f"{r['book']} {r['chapter']}:{r['verse']}  {r['text']}")
+    return len(rows)
+
+
+def select_sermon(c, ident):
+    if not re.fullmatch("[a-f0-9]{4,16}", ident):
+        raise ValueError("Use the sermon ID shown by search.")
+    options = c.execute("SELECT * FROM sermons WHERE id LIKE ? LIMIT 2", (ident + "%",)).fetchall()
+    if len(options) != 1:
+        raise ValueError("Unknown or ambiguous sermon ID. Use the full 16 characters.")
+    return options[0]
+
+
+@lru_cache(maxsize=1)
+def flagged():
+    return {r["id"]: r["flags"] for r in read_labels(True)}
+
+
+def display(r, offset=None, details=None):
+    ref = r["id"]
+    where = " @ " + clock(offset) if offset is not None else ""
+    print(f"\n{ref}{where}  {r['preacher']}  ·  {r['title']}")
+    if ref in flagged():
+        print("  Check label — " + ", ".join(flagged()[ref]))
+    if r["issue"]:
+        print("  Caption withheld — " + r["issue"])
+    elif r["excluded"]:
+        print("  Excluded from search — " + r["excluded"])
+    elif not r["local"]:
+        print("  " + ("Caption not indexed" if r["vtt_url"] else "No caption link"))
+    elif r["duplicate_of"]:
+        print("  Same transcript as " + r["duplicate_of"])
+    if details:
+        info = details.get(ref, {})
+        print("  Archive folder", info.get("folder", r["folder"]))
+        if info.get("file_title") and info["file_title"] != r["title"]:
+            print("  Archive filename title", info["file_title"])
+        if info.get("date"):
+            print("  Site date", info["date"])
+        if info.get("page_url"):
+            print("  " + info["page_url"])
+    if r["url"]:
+        print("  " + r["url"] + ("#t=" + str(int(offset)) if offset is not None else ""))
+    if details and r["vtt_url"]:
+        print("  " + r["vtt_url"])
+    if not r["url"] and not details and r["vtt_url"]:
+        print("  " + r["vtt_url"])
+
+
+def context(c, a):
+    r = select_sermon(c, a.id)
+    if not r["local"]:
+        raise ValueError("No indexed caption for this entry.")
+    start = timecode(a.start)
+    lo = max(0, start - a.around)
+    hi = start + a.around if not a.end else timecode(a.end)
+    if a.end:
+        lo = start
+    if hi <= lo or start > r["duration"]:
+        raise ValueError("Invalid time span for this recording.")
+    display(r, start, {x["id"]: x for x in catalog() if x["id"] == r["id"]})
+    n = 0
+    for t, u, line in read_caption(caption_path(r["id"])):
+        if t < hi and u > lo:
+            print(clock(t), line)
+            n += 1
+    return n
+
+
+def filters(c, a):
+    where = []
+    params = []
+    if a.preacher:
+        where.append("s.preacher LIKE ?")
+        params.append("%" + a.preacher + "%")
+    if a.title:
+        where.append("s.title LIKE ?")
+        params.append("%" + a.title + "%")
+    if a.full:
+        where.append("s.duration>=1200 AND instr(lower(s.folder),'clip')=0")
+    if a.id:
+        where.append("s.id=?")
+        r = select_sermon(c, a.id)
+        params.append(r["duplicate_of"] or r["id"])
+    return (" AND " + " AND ".join(where) if where else ""), params
+
+
+def results(rows, a):
+    seen = set()
+    for r in rows:
+        key = r["preacher"].lower() if a.diverse else (r["id"], r["start"]) if a.all else r["id"]
+        if key in seen:
+            continue
+        seen.add(key)
+        display(r, r["start"])
+        if "evidence" in r.keys():
+            print("  Candidate match by " + r["evidence"])
+        print("  " + r["sample"])
+        if len(seen) >= a.limit:
+            break
+    return len(seen)
+
+
+def search(c, a):
+    where, params = filters(c, a)
+    q = expression(a.query, a.phrase, a.any)
+    sql = (
+        """SELECT s.*,p.start, snippet(spoken,0,'[',']',' … ',48) AS sample
+      FROM spoken JOIN passages p ON p.id=spoken.rowid JOIN sermons s ON s.id=p.sermon
+      WHERE spoken MATCH ? AND s.excluded IS NULL AND s.local=1"""
+        + where
+        + """
+      ORDER BY spoken.rank LIMIT ?"""
+    )
+    return results(c.execute(sql, (q, *params, max(200, a.limit * 30))), a)
+
+
+def verse(c, a):
+    b, ch, lo, hi, rows = reference(c, a.query)
+    where, params = filters(c, a)
+    if hi == 999:
+        lo = 0
+    focus = rows[0]["book"] + " " + str(ch)
+    sql = (
+        """SELECT s.*, p.start, substr(p.body,1,280)||' …' AS sample,
+        group_concat(DISTINCT r.kind) AS evidence,
+        count(DISTINCT r.verse) AS n,
+        max(r.kind='reference') AS explicit,
+        max(r.kind='wording') AS quoted
+      FROM refs r JOIN passages p ON p.id=r.passage JOIN sermons s ON s.id=p.sermon
+      WHERE r.book_id=? AND r.chapter=? AND r.verse BETWEEN ? AND ?
+      AND s.excluded IS NULL AND s.local=1"""
+        + where
+        + """
+      GROUP BY p.id ORDER BY explicit+quoted DESC, n DESC,
+        (s.title LIKE ?) DESC, s.duration>=1200 DESC,p.id LIMIT ?"""
+    )
+    from tools.audit import reviewed
+
+    hand = reviewed(c, b, ch, lo, hi, where, params)
+    auto = c.execute(sql, (b, ch, lo, hi, *params, "%" + focus + "%", max(300, a.limit * 40)))
+    return results(itertools.chain(hand, auto), a)
+
+
+def browse(c, a):
+    where, params = filters(c, a)
+    if a.command == "related":
+        from tools.semantic import rank
+
+        options = {
+            r["id"]: r
+            for r in c.execute(
+                "SELECT * FROM sermons s WHERE s.local=1 AND s.duplicate_of IS NULL AND s.excluded IS NULL"
+                + where,
+                params,
+            )
+        }
+        from tools.labels import plain
+        from tools.topics import expand
+
+        aliases = expand(a.query)
+        query = set(plain(a.query).split()) - set(
+            "the a an can with for how to does my is who and what to us i on this you these why be are".split()
+        )
+
+        def boost(title):
+            txt = plain(title)
+            return 0.12 * len(set(txt.split()) & query) + 0.38 * any(
+                plain(s) in txt for s in aliases
+            )
+
+        weighted = [
+            (score + boost(options[sid]["title"]), sid)
+            for sid, score in rank(a.query)
+            if sid in options
+        ]
+        rows = (options[sid] for score, sid in sorted(weighted, reverse=True))
+    else:
+        if a.missing:
+            where += " AND s.local=0"
+        rows = c.execute(
+            """SELECT * FROM sermons s WHERE s.title LIKE ?"""
+            + where
+            + """
+            ORDER BY s.local DESC,s.duration DESC,s.title,s.id""",
+            ("%" + a.query + "%", *params),
+        )
+    seen = set()
+    for r in rows:
+        key = r["preacher"].lower() if a.diverse else r["id"]
+        if key in seen:
+            continue
+        seen.add(key)
+        display(r)
+        if len(seen) >= a.limit:
+            break
+    return len(seen)
+
+
+def status(c, a):
+    def one(sql):
+        return c.execute(sql).fetchone()[0]
+
+    print("KJV verses", one("SELECT count(*) FROM verses"))
+    print("Archive entries", one("SELECT count(*) FROM sermons"))
+    print("Without a transcript link", one("SELECT count(*) FROM sermons WHERE vtt_url IS NULL"))
+    print(
+        "Caption links excluded",
+        one("SELECT count(*) FROM sermons WHERE excluded IS NOT NULL AND vtt_url IS NOT NULL"),
+    )
+    print(
+        "Searchable captions including copies",
+        one("SELECT count(*) FROM sermons WHERE local=1 AND excluded IS NULL"),
+    )
+    print(
+        "Withheld after quality checks",
+        one("SELECT count(*) FROM sermons WHERE issue IS NOT NULL AND excluded IS NULL"),
+    )
+    print(
+        "Pending or failed captions",
+        one(
+            "SELECT count(*) FROM sermons WHERE local=0 AND vtt_url IS NOT NULL AND excluded IS NULL AND issue IS NULL"
+        ),
+    )
+    print(
+        "Distinct indexed transcripts",
+        one(
+            "SELECT count(*) FROM sermons WHERE local=1 AND duplicate_of IS NULL AND excluded IS NULL"
+        ),
+    )
+    print("Indexed passages", one("SELECT count(*) FROM passages"))
+    print("Candidate Scripture links", one("SELECT count(*) FROM refs"))
+    if a.by_source:
+        for r in c.execute("""SELECT preacher,count(*),sum(local),sum(duplicate_of IS NOT NULL) FROM sermons
+            WHERE excluded IS NULL GROUP BY preacher ORDER BY sum(local) DESC"""):
+            print(f"{r[2]:5}/{r[1]:5}   {r[0]}  ({r[3]} copies)")
+    return 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for cmd, help_, fn in [
+        ("read", "Print a KJV chapter, verse or range", scripture),
+        ("find", "Search the KJV", find),
+        ("search", "Search timed sermon passages by words", search),
+        ("verse", "Find possible sermon references to a passage", verse),
+        ("titles", "Look up a sermon, including uncaptioned recordings", browse),
+        ("related", "Find conceptually related sermon titles on this Mac", browse),
+        ("context", "Read original captions around a timestamp or between timestamps", context),
+        ("status", "Show local coverage", status),
+        ("label", "Inspect a recording’s original and corrected labels", None),
+        ("outline", "Trace possible verses through a single sermon", None),
+        ("review", "List uncertain labels and evidence gaps", review),
+        ("labels", "Verify corrections and refresh searchable labels", None),
+        ("index", "Index changed files offline", None),
+        ("update", "Refresh approved archives and reindex", None),
+        ("vectors", "Build local semantic title search on macOS", None),
+        ("topics", "Browse the doctrinal concordance", None),
+        ("map", "Rebuild the topical index and coverage report", None),
+    ]:
+        p = sub.add_parser(cmd, help=help_)
+        p.set_defaults(fn=fn)
+        if cmd == "review":
+            p.add_argument("query", nargs="?", default="")
+            p.add_argument("-n", "--limit", type=int, default=10)
+            continue
+        if cmd == "labels":
+            continue
+        if cmd in ("outline", "label"):
+            p.add_argument("id")
+            continue
+        if cmd in ("status", "index", "update", "vectors", "map", "context"):
+            if cmd == "status":
+                p.add_argument("--by-source", action="store_true")
+            if cmd == "index":
+                p.add_argument(
+                    "--follow", action="store_true", help="continue until active sync ends"
+                )
+            if cmd == "update":
+                p.add_argument(
+                    "--resume", action="store_true", help="only retry unfinished captions"
+                )
+            if cmd == "context":
+                p.add_argument("id")
+                p.add_argument("start")
+                p.add_argument("end", nargs="?")
+                p.add_argument(
+                    "--around", type=int, default=120, help="seconds each side, default 120"
+                )
+            continue
+        p.add_argument("query", nargs="?" if cmd in ("titles", "topics") else None, default="")
+        if cmd in ("read", "topics"):
+            continue
+        p.add_argument("-n", "--limit", type=int, default=6)
+        if cmd in ("find", "search"):
+            mode = p.add_mutually_exclusive_group()
+            mode.add_argument("--phrase", action="store_true")
+            mode.add_argument("--any", action="store_true", help="match any word")
+        if cmd == "find":
+            continue
+        p.add_argument("--preacher")
+        p.add_argument("--title")
+        p.add_argument("--id")
+        p.add_argument(
+            "--full", action="store_true", help="at least 20 min and outside clip folders"
+        )
+        p.add_argument("--diverse", action="store_true", help="one hit per archive speaker label")
+        if cmd == "titles":
+            p.add_argument("--missing", action="store_true")
+        if cmd in ("verse", "search"):
+            p.add_argument("--all", action="store_true", help="allow several results per sermon")
+    a = parser.parse_args()
+    if a.command in ("label", "outline"):
+        c = connect()
+        r = select_sermon(c, a.id)
+        if a.command == "label":
+            label(r["id"])
+        else:
+            outline(c, r)
+        c.close()
+        return
+    if a.command == "labels":
+        from tools.labels import reconcile
+
+        reconcile()
+        return
+    if a.command in ("index", "update"):
+        from tools.build import build
+
+        if a.command == "update":
+            subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "sync.py")]
+                + (["--resume"] if a.resume else []),
+                check=True,
+            )
+        build(getattr(a, "follow", False))
+        from tools.labels import reconcile
+
+        reconcile()
+        if a.command == "update" or CAT.is_file():
+            from tools.topics import generate
+
+            generate()
+            if (LIB / "titles.vectors").exists():
+                from tools.semantic import build as vectors
+
+                vectors()
+        return
+    if a.command == "vectors":
+        from tools.semantic import build
+
+        build()
+        return
+    if a.command in ("topics", "map"):
+        from tools.topics import generate, show
+
+        if a.command == "map":
+            generate()
+        else:
+            show(a.query)
+        return
+    if not 1 <= getattr(a, "limit", 1) <= 1000:
+        raise ValueError("Choose a limit from 1 to 1000.")
+    c = connect()
+    if not a.fn(c, a):
+        print("No matches in the current index. Check coverage, other wording or related chapters.")
+    c.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BrokenPipeError:
+        pass
+    except (ValueError, sqlite3.Error, FileNotFoundError, subprocess.CalledProcessError) as e:
+        raise SystemExit(str(e))

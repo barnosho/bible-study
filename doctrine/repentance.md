@@ -1,0 +1,27 @@
+# What does it mean to repent unto life?
+
+**In the gospel appeal, turn from unbelief or reliance on your own works and believe on Christ.** The command to turn from sinful conduct also occurs in Scripture. The surrounding passage tells us what must change and what is at stake.
+
+## Start with the same event told twice
+
+- **Acts 10:42–48.** Peter promises remission of sins through Christ's name to whoever believes in him. The Holy Ghost falls on the hearers. Peter then calls for water baptism.
+- **Acts 11:13–18.** Peter recounts the event. In verse 17 he compares the gift to what those who believed on the Lord Jesus Christ received. In verse 18 the hearers glorify God for granting the Gentiles “repentance unto life.”
+
+The second account names the repentance involved in the first. Neither account describes a period of moral reform that qualified Cornelius and his house to receive the gift.
+
+## Does Paul require two conditions?
+
+Acts 20:20–21 names both repentance toward God and faith toward the Lord Jesus Christ. Keep both terms. Ask what the hearer is turning to and whom he is trusting. In Acts 19:4 Paul explains John's baptism of repentance by describing what John told people to do, namely believe on the coming Christ. In that setting, a man who trusts his own righteousness cannot keep relying on it while trusting Christ alone.
+
+## Try that reading in Nineveh
+
+Jonah 3:4–10 concerns the threatened overthrow of a city. Verse 5 records belief. Verse 8 calls for a turn from violence. Verse 10 calls that change of conduct *works* and says God withheld the destruction. The same verse says that God repented, so the word cannot always mean turning from one's own sin.
+
+Nineveh gives a real reason to preach against sin. It also shows why the consequence matters. A city spared destruction and a sinner justified before God answer different questions. Compare Ephesians 2:8–10.
+
+## Sermon evidence
+
+- **Pastor Bruce Mejia** distinguishes uses of repentance by context, then reads the closing words of Acts 11 alongside verse 17. [Repentance In The Book Of Acts · 16:24–17:20 and 52:58–53:48](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Mejia/Repentance_In_The_Book_Of_Acts.vtt) · `59e9e0e481de3e18`
+- **Pastor Aaron Thompson** identifies the works in Jonah 3:10 and distinguishes Nineveh's physical deliverance from spiritual salvation. [Jonah 3 Repentance & Salvation · 1:07:09–1:08:14 and 1:10:12–1:11:26](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Thompson/Jonah_3_Repentance_%26_Salvation.vtt) · `d7f260acc97cb1ed`
+
+**Next question.** In Matthew 3:7–9, what is the difference between repentance and the fruits John calls for? Compare [faith and works in James](james-2-and-romans-4.md) and [baptism in Acts 2](baptism.md).
