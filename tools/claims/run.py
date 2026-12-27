@@ -216,9 +216,17 @@ def choose(c, busy, review, offset):
     return None
 
 
+def routine_service(row, data):
+    """Only skip a repeat when the reading and the caption scan agree."""
+    return bool(re.search(
+        r"\b(hymns?|singing|songs?|announcements?|service logistics|prayers?|scripture reading|bible reading)\b",
+        data["scope"], re.I,
+    )) and not quality.check_leads(row, [])
+
+
 def needs_audit(row, data, valid, issues, lines):
     # All arguments must first pass local validation. Audit high-risk sections and a stable sample.
-    if issues or not valid or row.get("flags") or row.get("kind") in ("discussion", "event"):
+    if issues or row.get("flags") or row.get("kind") in ("discussion", "event"):
         return True
     if row.get("preacher") in ("Unconfirmed speaker", "Multiple speakers"):
         return True
@@ -239,14 +247,13 @@ def needs_audit(row, data, valid, issues, lines):
         for x in valid
     ):
         return True
-    if (
-        len(valid) <= 2
-        and sum(len(t.split()) for a, b, t in lines if row["lo"] <= a < row["hi"]) > 750
-    ):
-        return True
     if row.get("priority", 2) < 2 or (int(row["id"][:8], 16) + row["lo"] // 1500) % 25 == 0:
         return True
-    return False
+    if not valid:
+        return not routine_service(row, data)
+    return len(valid) <= 2 and sum(
+        len(t.split()) for a, b, t in lines if row["lo"] <= a < row["hi"]
+    ) > 750
 
 
 def record(c, row, outcome):
@@ -282,7 +289,9 @@ def record(c, row, outcome):
         data["audit"]["resolved"] = data["audit"].pop("label_findings")
         uncertain = data["audit"]["uncertain"]
     hold = bool(issues) or uncertain
-    if not valid and len(" ".join(t for a, b, t in lines if lo <= a < hi).split()) > 550:
+    if not valid and not routine_service(row, data) and sum(
+        len(t.split()) for a, b, t in lines if lo <= a < hi
+    ) > 550:
         hold = True
     duplicates = quality.collisions(c, sid, lo, hi, valid)
     if duplicates:
@@ -449,6 +458,9 @@ def monitor(c, workers, limit):
                 if exc.status == "paused":
                     pause = str(exc)
                 else:
+                    if exc.status == "throttle":
+                        target = max(1, target // 2)
+                        ceiling = min(ceiling, target)
                     until = max(until, now + (3600 if exc.status == "quota" else 60))
                     retiring = True
                 print(stamp(), exc.status, str(exc), flush=True)
@@ -565,7 +577,7 @@ def main():
         "--workers",
         type=int,
         choices=range(1, 257),
-        default=256,
+        default=160,
         metavar="1-256",
         help="Upper bound. The queue ramps gradually.",
     )

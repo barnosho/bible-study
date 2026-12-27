@@ -51,7 +51,7 @@ def header(row, lo, hi):
 
 def extract(row, lines, lo, hi, hint=""):
     prompt = PROMPT + header(row, lo, hi)
-    prompt += "\nUse concise wording. Each field should make a distinct contribution. Return exact timestamps using this recording’s clock, not the clock of the segment. An argument can have an unstated premise. Mark it inferred rather than attributing it to the speaker. Never turn a preacher’s description of another view into an endorsement.\n"
+    prompt += "\nWrite brief study notes. State the conclusion once in claim, evidence only in grounds and the logical step only in reasoning. Aim for 8–15 words per field where clear. Omit filler such as 'the preacher says'. Retain every material condition or distinction even if longer. For anchors copy 5–7 consecutive words from a cue inside the stated interval, preserving its actual wording. Use the recording’s absolute clock. Mark unstated premises as inferred. Never turn a reported view into an endorsement.\n"
     if hint:
         prompt += "A prior technical check failed. " + hint + "\n"
     return inference(prompt + "BEGIN RECORDING\n" + text_block(lines, lo, hi) + "\nEND RECORDING")

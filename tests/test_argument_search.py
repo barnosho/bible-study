@@ -104,6 +104,23 @@ class TestSearch(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT stage FROM jobs").fetchone()[0], "extracted")
         self.assertIn("No matches", self.query("--status", "anchored"))
 
+    def test_empty_service_announcements_are_indexed_unless_flagged(self):
+        cues = [
+            (0.0, 7.0, "Please open your hymnal to number twenty."),
+            (7.0, 14.0, "The evening service starts at six."),
+        ]
+        data = {
+            "id": SID,
+            "scope": "Only hymns and service announcements. No doctrinal arguments.",
+            "arguments": [],
+        }
+        meta = {"id": SID, "lo": 0, "hi": 14, "duration": 14, "priority": 2, "kind": "clip"}
+        for flags, stage in [([], "indexed"), (["speaker mismatch"], "extracted")]:
+            with self.subTest(flags=flags):
+                run.record(self.c, dict(meta, flags=flags), ("reader", data, {}, cues, False))
+                self.assertEqual(self.c.execute("SELECT stage FROM jobs").fetchone()[0], stage)
+                self.assertEqual(self.c.execute("SELECT count(*) FROM arguments").fetchone()[0], 0)
+
     def test_routing_requests_independent_read_for_multiple_voices(self):
         meta = {
             "id": SID,

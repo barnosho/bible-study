@@ -30,7 +30,7 @@ Every entry identifies a recording, time span, matching cue, speaker or reported
 | Rebuttal | An answer to a challenge |
 | Qualification | A restriction, condition or distinction that limits a claim |
 
-Every distinct usable caption text gets a first reading. Higher-risk sections and a sample of other sections receive an independent second reading. The status shows how far each argument has been checked.
+Every distinct usable caption text gets a first reading. Higher-risk sections and a sample of other sections receive an independent second reading. When the reader finds only service material such as hymns or announcements and the caption scan finds no reasoning cues, an unflagged section can be indexed with zero arguments. The status shows how far each argument has been checked.
 
 | Status | Meaning |
 |---|---|

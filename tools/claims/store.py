@@ -327,8 +327,8 @@ def store_result(c, sid, lo, phase, data, usage, lines, hold=False, outer=False,
         "needs review" if state == "held" or issues else "checked" if phase == "review" else "draft"
     )
     if indexed:
-        if phase != "reader" or issues or hold or not validated:
-            raise ValueError("Only validated, nonempty readings can be indexed directly.")
+        if phase != "reader" or issues or hold:
+            raise ValueError("Only clean first readings can be indexed directly.")
         state = "indexed"
         status = "anchored"
     with nullcontext(c) if outer else c:
