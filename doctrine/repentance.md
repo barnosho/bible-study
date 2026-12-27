@@ -49,3 +49,7 @@ My reading distinguishes the restraint of conscience before the betrayal from re
 Romans 1:28, 32 supports Thompson’s narrower point. Those given over to a reprobate mind still know God’s judgment. Knowledge alone does not establish remorse, but Judas’s confession and return of the silver give additional reason to take his regret seriously.
 
 [Pastor Steven Anderson, Ye Have Not So Learned Christ, 06:17–07:24](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/Ye_Have_Not_So_Learned_Christ_3_9_2026.mp4#t=377) explains how repeated indulgence can remove the shame attached to a particular sin. Compare Jeremiah 6:13–15, where those given to covetousness cannot blush at their abominations. Applying this to Judas is my inference. His established thievery (John 12:6) could have ceased to trouble him while the condemnation of an innocent man still did (Matthew 27:3–4).
+
+### Can a believer grow insensitive to a particular sin?
+
+Yes. Hebrews 3:1, 12–13 warns the brethren against being hardened through sin. That makes insensitivity to a particular sin insufficient to establish reprobation. Ephesians 4:17–20 describes the broader condition of people alienated from the life of God. Paul warns believers against walking like them while affirming that his readers are sealed unto the day of redemption (verse 30). The particular-sin illustration above explains how sensitivity can diminish. It does not by itself define the whole condition in verse 19.
