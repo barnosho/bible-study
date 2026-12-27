@@ -6,6 +6,7 @@ Start with a question or a passage. The studies draw on the [King James Bible](.
 
 | Question | Passages to read first |
 |---|---|
+| [How is creation dated to about 4300 BC?](creation-date.md) | Genesis 5, 11, Numbers 33:38, 1 Kings 6:1 |
 | [Why study the words of the King James Bible?](kjv.md) | 2 Timothy 3:14–17, Matthew 4:1–4 |
 | [How do the Father, Son and Holy Ghost relate?](trinity.md) | Matthew 3:16–17, 1 John 5:7 |
 | [What must I do to be saved?](salvation.md) | Acts 16:30–34, Ephesians 2:8–10 |
