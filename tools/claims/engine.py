@@ -16,7 +16,19 @@ from itertools import count
 from tools.claims.model import WorkerError
 
 
-def failure(raw):
+def failure(raw, method="turn/completed"):
+    # Keep diagnostics useful without logging response text, account details or transcripts.
+    message = json.dumps(raw).casefold()
+    status = re.search(r"\b(400|401|403|408|429|500|502|503|504)\b", message)
+    code = " HTTP " + status.group(1) if status else ""
+    error = classify(raw)
+    if method.startswith("account/") and error.status not in ("quota", "paused"):
+        # "Failed to fetch rate limits" describes the operation. It is not itself a 429.
+        return WorkerError("account_check", f"{method}{code} unavailable. Waiting to verify usage.")
+    return WorkerError(error.status, f"{method}{code} • {error}")
+
+
+def classify(raw):
     text = json.dumps(raw).casefold()
     if any(
         w in text
@@ -85,7 +97,16 @@ class Engine:
             raise WorkerError("paused", "Codex unavailable.")
         env = {k: v for k, v in os.environ.items() if k not in ("CODEX_API_KEY", "OPENAI_API_KEY")}
         self.proc = subprocess.Popen(
-            [exe, "app-server", "--stdio", "--log-dir", self.path],
+            [
+                exe,
+                "app-server",
+                "--stdio",
+                "--log-dir",
+                self.path,
+                "--strict-config",
+                "-c",
+                "model_providers.openai.supports_websockets=false",
+            ],
             cwd=self.path,
             env=env,
             stdin=subprocess.PIPE,
@@ -161,7 +182,7 @@ class Engine:
             if obj is None:
                 raise WorkerError("restart", "Codex process closed.")
             if "error" in obj:
-                raise failure(obj["error"])
+                raise failure(obj["error"], method)
             return obj["result"]
         finally:
             self.pending.pop(ident, None)

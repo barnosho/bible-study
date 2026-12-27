@@ -50,3 +50,13 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(failure("rateLimitExceeded").status, "throttle")
         self.assertEqual(failure("serverOverloaded").status, "throttle")
         self.assertNotEqual(failure("context length limit").status, "quota")
+
+    def test_usage_poll_error_is_distinct_from_an_inference_error(self):
+        error = failure(
+            "Failed to fetch rate limits: 503 private detail", "account/rateLimits/read"
+        )
+        self.assertEqual(error.status, "account_check")
+        self.assertIn("503", str(error))
+        self.assertNotIn("private detail", str(error))
+        self.assertEqual(failure("usageLimitExceeded", "account/rateLimits/read").status, "quota")
+        self.assertEqual(failure("429 Too Many Requests", "turn/start").status, "throttle")

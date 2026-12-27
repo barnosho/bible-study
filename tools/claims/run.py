@@ -378,7 +378,7 @@ def monitor(c, workers, limit):
     pool = ThreadPoolExecutor(workers)
     active = {}
     count = 0
-    target = min(workers, 48)
+    target = min(workers, 32)
     ceiling = workers
     pause = ""
     until = 0
@@ -388,6 +388,7 @@ def monitor(c, workers, limit):
     last_raise = 0
     gap = 0
     retiring = False
+    check_delay = 60
 
     def draining(*_):
         nonlocal pause
@@ -422,7 +423,7 @@ def monitor(c, workers, limit):
                     model.SHARED = engine.Engine()
                     next_check = now + 120
                     last_raise = now
-                    target = min(48, ceiling)
+                    target = min(32, ceiling)
                     successes = 0
                 if model.SHARED.closed:
                     raise model.WorkerError("restart", "Shared process ended.")
@@ -430,7 +431,9 @@ def monitor(c, workers, limit):
                     raise model.WorkerError("quota", "Ordinary usage limit reached.")
                 if now >= next_check:
                     model.SHARED.check()
-                    next_check = now + 120
+                    check_delay = 60
+                    next_check = time.time() + 120
+                    print(stamp(), "account check passed", flush=True)
                 if now >= next_pressure:
                     stressed, rss = pressure(model.SHARED.proc.pid)
                     print(
@@ -459,7 +462,7 @@ def monitor(c, workers, limit):
                         and successes >= max(4, target // 10)
                         and target < ceiling
                     ):
-                        target = min(ceiling, target + min(target, 64))
+                        target = min(ceiling, target + min(target, 24))
                         last_raise = now
                         successes = 0
                         print(stamp(), "target increased to", target, flush=True)
@@ -475,12 +478,19 @@ def monitor(c, workers, limit):
                         print(stamp(), phase, task["id"], task["lo"], flush=True)
                         active[pool.submit(run_one, task)] = task
                         count += 1
-                        gap = now + 0.125
+                        gap = now + 0.32
                     else:
                         gap = now + 4
             except model.WorkerError as exc:
                 if exc.status == "paused":
                     pause = str(exc)
+                elif exc.status == "account_check":
+                    # Do not dispatch until a fresh check succeeds. Keep accepting finished work.
+                    until = time.time() + check_delay
+                    next_check = until
+                    check_delay = min(check_delay * 2, 900)
+                    target = max(1, target // 2)
+                    last_raise, successes = until, 0
                 else:
                     if exc.status == "throttle":
                         target = max(1, target // 2)
@@ -601,7 +611,7 @@ def main():
         "--workers",
         type=int,
         choices=range(1, 257),
-        default=160,
+        default=80,
         metavar="1-256",
         help="Upper bound. The queue ramps gradually.",
     )
