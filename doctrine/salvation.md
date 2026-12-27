@@ -23,6 +23,12 @@ Paul warns believers about sin in their mortal bodies (Romans 6:12–14). Physic
 
 [Steven Anderson, Revelation 11 The 2 Witnesses, 39:32](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/Revelation_11_The_2_Witnesses.mp4#t=2372) applies the wages of sin to dying once and then distinguishes the eternal punishment of those who die in their sins.
 
+### Why tell believers about death?
+
+Romans 6:15–19 asks whether those under grace should yield themselves to sin. Verse 16 makes the danger of serving sin present. But verses 20–22 distinguish “when ye were the servants of sin” and “then” from “But now”. Paul reminds believers where their former service led to explain why they should refuse it today. He never says that yielding again would cost them the gift. This reading of verse 23 does not require every mention of death in the chapter to mean the second death.
+
+[Bruce Mejia, Romans 6, 53:20](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Mejia/Romans_6.mp4#t=3200) distinguishes physical death as an application from hell as his interpretation of verse 23.
+
 ## Continue the study
 
 How does that change of trust relate to [repentance](repentance.md)? What does James mean by [justification by works](james-2-and-romans-4.md)? Can a believer [lose eternal life](eternal-security.md)?
