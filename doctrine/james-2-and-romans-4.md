@@ -16,6 +16,8 @@ Romans 4:2 expressly says “but not before God.” James 2:14–18 twice asks w
 
 **A question worth pressing.** Who was at the altar to see it? Genesis 22:5 says the young men stayed behind. Verse 12 records the angel of the LORD addressing Abraham. James never writes the phrase “before men” in verse 24. That phrase is an interpretation. The case does not require a crowd at the altar. James presents the recorded act to his readers as something they can now examine.
 
+**What did God acknowledge?** In Romans 4:2 “but not before God” most directly qualifies Abraham’s having “whereof to glory,” continuing the question about boasting in Romans 3:27–28. Romans 4:5–6 explains why works give him no such ground. God counts righteousness without works. At the altar the angel of the LORD says “now I know that thou fearest God” (Genesis 22:12). The LORD expressly acknowledges obedience in verses 16–18. Hebrews 11:17–19 describes how Abraham acted on the promise under trial. So God himself acknowledged what the trial proved. Calling this a vindication of faith is a synthesis of these passages. Genesis does not call it a second imputation of righteousness, and Anderson explicitly rejects justification by works in God’s eyes at 17:54–18:02.
+
 That still leaves the force of “dead” in James 2:17, 20 and 26. The brother in need gets no food from a good wish. Calling the faith dead makes the failure serious. To conclude that the man must earn eternal life by feeding his brother would collide with Romans 4:5.
 
 ## Sermon evidence
