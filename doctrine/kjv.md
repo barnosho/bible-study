@@ -22,3 +22,9 @@ These passages supply biblical reasons to expect the preservation of God's words
 ## A practical test
 
 Read Acts 8:35–39 in the [local KJV text](../scripture/kjv.tsv). Which question does verse 37 answer? Then follow [the study on baptism](baptism.md). A transcript can locate the pastor's explanation, but the KJV supplies the wording of Philip's reply.
+
+## The Peshitta and 2 Peter 1:19
+
+In [Revelation 22 Jesus The Morning Star, 14:55](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/Revelation_22_Jesus_The_Morning_Star.mp4#t=895), Pastor Steven Anderson says the Syriac often supports KJV readings. At 15:19 he attributes a rendering of “day star” as the sun to the Peshitta. The [historical Peshitta collection](https://gedsh.bethmardutho.org/entry/Bible-General.html) lacked 2 Peter, 2 and 3 John, Jude and Revelation. The edition he used remains unidentified, so this example cannot establish how the original collection rendered the verse.
+
+Peter compares prophecy to a light shining until dawn (2 Peter 1:19–21). The wording “Sun of righteousness arise” in Malachi 4:2 supports Anderson's sun imagery independently of the Syriac attribution.
