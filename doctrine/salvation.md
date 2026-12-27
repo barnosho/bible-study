@@ -29,6 +29,10 @@ Romans 6:15–19 asks whether those under grace should yield themselves to sin. 
 
 [Bruce Mejia, Romans 6, 53:20](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Mejia/Romans_6.mp4#t=3200) distinguishes physical death as an application from hell as his interpretation of verse 23.
 
+In verse 16 the present tense identifies whom believers serve. “Unto” points to the outcome. The warning about the “mortal body” (6:12) and the parallel addressed to “brethren” (8:12–13) favor physical death as a possible consequence of serving sin. In 1 Corinthians 11:30–32 some believers died under chastening while remaining exempt from condemnation with the world. The repetition of death in Romans 6:16, 21 and 23 gives reason to retain that physical application throughout. The contrast with everlasting life in verses 22–23 gives reason to see a wider scope there.
+
+[Bruce Mejia, Romans 6, 46:44](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Mejia/Romans_6.mp4#t=2804) connects the consequence in verse 16 with James 1:14–15. The argument for physical death from Romans 8 and 1 Corinthians 11 is a separate inference.
+
 ## Continue the study
 
 How does that change of trust relate to [repentance](repentance.md)? What does James mean by [justification by works](james-2-and-romans-4.md)? Can a believer [lose eternal life](eternal-security.md)?
