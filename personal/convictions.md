@@ -16,3 +16,7 @@ A sermon records its speaker's view. My agreement with the framework does not de
 ## How a position changes
 
 Use established, leaning toward, under investigation, rejected or undecided. Record a previous position and the reason for changing it in [history.md](history.md). Do not fill in reasons I never gave.
+
+## Study method clarified on 2026-12-27
+
+Established correction after the Leviticus 20:13 study. The earlier instruction to reason independently within the framework was interpreted too broadly. “you are not ever supposed to contradict the framework with your own reasoning” applies to all studies. This clarifies the method without recording a personal position on the civil penalty.

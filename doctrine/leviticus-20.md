@@ -8,8 +8,8 @@ Pastor Aaron Thompson applies the penalty to present civil government and reject
 
 ## Does the penalty bind governments today?
 
-My conclusion is no. Deuteronomy 4:5–8 presents Israel’s righteous judgments as wisdom other nations could recognize. Psalm 147:19–20 expressly distinguishes Israel from those nations in receiving the judgments. The distinction matters because Leviticus 20:23 shows that God could hold nations accountable for their conduct even though they had not received Israel’s statutes.
+Thompson answers yes. One question for further study is how the duty of other nations follows from the commands given to Israel. Deuteronomy 4:5–8 presents Israel’s righteous judgments as wisdom other nations could recognize. Psalm 147:19–20 expressly distinguishes Israel from those nations in receiving the judgments. The distinction matters because Leviticus 20:23 shows that God could hold nations accountable for their conduct even though they had not received Israel’s statutes.
 
 Pastor Jonathan Shelley argues that God’s law supplies the standard for civil law and appeals to Gentile conscience in [The Law Of Liberty, 1:12:31–1:15:08](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Shelley/The_Law_Of_Liberty.mp4#t=4351) (July 10, 2022, recording 02272dd74238c4c8). Romans 2:14–15 itself distinguishes having the work of the law written in the heart from possessing the law. Conscience can bear witness to wrongdoing without specifying a judicial sentence.
 
-Romans 1:32 describes the judgment of God. The preceding list includes envy and boasting (verses 29–30). Reading “worthy of death” as a civil directive would extend it to those as well. Romans 13:4 gives rulers authority to punish evil without assigning that sentence to the acts in Romans 1.
+Romans 1:32 describes the judgment of God. The preceding list includes envy and boasting (verses 29–30). What distinguishes the offenses carrying civil penalties from the other sins in this list? Romans 13:4 gives rulers authority to punish evil without assigning that sentence to the acts in Romans 1.
