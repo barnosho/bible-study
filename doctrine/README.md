@@ -13,6 +13,7 @@ Start with a question or a passage. The studies draw on the [King James Bible](.
 | [How can James and Paul both be right about justification?](james-2-and-romans-4.md) | James 2:14–26, Romans 4:1–5 |
 | [What is reprobation?](reprobation.md) | Jeremiah 6:28–30, Romans 1:21–28, John 12:37–42 |
 | [Was Balaam a reprobate or a backslidden believer?](balaam.md) | Numbers 22–24, Joshua 24:9–10, 2 Peter 2:15–16 |
+| [FaithAlone.net and the timing of rejection](faithalone-net.md) | 1 John 2:18–27, 2 Timothy 2:12–26 |
 | [Can a believer lose eternal life?](eternal-security.md) | John 10:24–30, 1 John 5:10–13 |
 | [Does water baptism save a person?](baptism.md) | Acts 8:35–39, Acts 10:43–48 |
 | [What is a local church?](local-church.md) | Acts 2:41–47, 1 Corinthians 1:2 |
