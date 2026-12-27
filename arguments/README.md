@@ -15,6 +15,8 @@ Ask a Bible question in this project. For example, “Why does James call Abraha
 
 These are snapshots of readings with two passes done. The [progress page](PROGRESS.md) links to the latest notes for selected recordings. Search the database for all others. A checked passage can be useful while the rest of the sermon is still in progress.
 
+**Speaker correction** · [The King James Bible](readings/dual-service.md) contains more than one service. The Jonathan Shelley attribution applies to the English sermon. The later messages have unidentified speakers.
+
 ## Read an entry
 
 Every entry identifies a recording, time span, matching cue, speaker or reported voice, topic, role, proposition, grounds, reasoning and any supporting references. It separates objections and replies and records cautions where the caption or interpretation needs qualification. Some statements are assertions with no reason supplied. The entry should say so.
