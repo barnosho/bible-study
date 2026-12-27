@@ -15,3 +15,7 @@ The New IFB framework was previously recorded in general terms. I explicitly cla
 ## Comparing interpretations on 2026-12-27
 
 Explicit permission during the Hebrews 6 discussion clarifies the earlier boundary. The assistant may use its own reasoning to choose between interpretations within the framework. This does not record a personal preference for either interpretation.
+
+## Application of reprobation on 2026-12-27
+
+Previously only the general doctrine was recorded. After the studies of Balaam, Tyler Doka and Noah Samuel Zielke, I clarified that “all of these people are definitely reprobates according to the framework. there is no room for disagreement.” This settles their classification for my studies. I did not specify when each became reprobate.
