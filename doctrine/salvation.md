@@ -17,6 +17,12 @@ Read Ephesians 2:8–10 without stopping at verse 9. Paul rules out works as the
 - **Pastor Aaron Thompson** takes the jailer's question as a direct request for the way of salvation. He later uses the exclusion of boasting to explain grace. [Foundation Series Salvation By Faith Alone · 1:03:41–1:04:21 and 1:15:47–1:16:36](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Thompson/Foundation_Series_Salvation_By_Faith_Alone.vtt) · `6b2c2bdf3a6f732c`
 - **Pastor Jonathan Shelley** explains what it means to trust Christ's payment and why someone relying on religious accomplishments needs to change what he believes. [Salvation By Faith · 45:41–46:37](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Shelley/Salvation_By_Faith.vtt) · `a0e1974c9160afd8`
 
+## Does Romans 6:23 mean physical death alone?
+
+Paul warns believers about sin in their mortal bodies (Romans 6:12–14). Physical death belongs in the discussion. Yet “For” in verse 23 explains the two ends in verses 21–22, death and everlasting life. Romans 5:18–21 connects that contrast to condemnation and justification. Both groups rise from the grave (John 5:28–29), so bodily death alone cannot distinguish their final ends. Revelation 20:6, 14–15 identifies the death from which the saints are exempt as the second death. That connection is a deduction across passages.
+
+[Steven Anderson, Revelation 11 The 2 Witnesses, 39:32](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/Revelation_11_The_2_Witnesses.mp4#t=2372) applies the wages of sin to dying once and then distinguishes the eternal punishment of those who die in their sins.
+
 ## Continue the study
 
 How does that change of trust relate to [repentance](repentance.md)? What does James mean by [justification by works](james-2-and-romans-4.md)? Can a believer [lose eternal life](eternal-security.md)?
