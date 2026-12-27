@@ -6,3 +6,6 @@ __pycache__/
 library/
 *.sqlite*
 *.log
+
+arguments/PROGRESS.md
+arguments/.PROGRESS.md.*.part

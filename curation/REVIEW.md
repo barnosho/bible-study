@@ -20,7 +20,6 @@ See the [reviewed recordings](DECISIONS.md) and [coverage report](../COVERAGE.md
 | `3fbe93ce14421570` | Corbin Ressl · The Life of Hezekiah — His Heredity | competing site records | [Captions](https://www.kjv1611only.com/video/02preaching/Sermons_Deacon_Ressl/The_Life_Of_Hezekiah_His_Heredity.vtt) |
 | `7046968946ba72ea` | David Berzins · Debunking Calvinism Total Depravity Part 1 | competing site records | [Withheld](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Berzins/Debunking_Calvinism_Total_Depravity_Part_1.vtt) |
 | `28afdb4c357eb9a3` | David Berzins · The Bible Teaches Fundamentalism | competing site records | [Captions](https://www.kjv1611only.com/video/02preaching/RHPC/2023/Pastor_Berzins.vtt) |
-| `9b7f9dd7186eb1dc` | Dillon Awes · Consider the Consequences | competing site records | [Captions](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Awes/Consider_The_Consequences.vtt) |
 | `b163593be6ce2a76` | Dillon Awes · TULIP Debunked | competing site records | [Captions](https://www.kjv1611only.com/video/02preaching/Sermons_Bro_Awes/TULIP_Exposed.vtt) |
 | `11dbef552f00c63b` | Jared Pozarnsky · Four Lessons for the First-Generation Christian | competing site records | [Captions](https://www.kjv1611only.com/video/02preaching/RHPC/2023/Pastor_Pozarnsky.vtt) |
 | `aea60a891a5a1ffb` | Jonathan Shelley · Shiny Happy People Part 3 Homeschooling | competing site records | [Withheld](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Shelley/Shiny_Happy_People_Part_3_Homeschooling.vtt) |
@@ -79,6 +78,8 @@ See the [reviewed recordings](DECISIONS.md) and [coverage report](../COVERAGE.md
 | `be99208d7c7e38d9` | Unconfirmed speaker · Bosnian | speaker unconfirmed | [Captions](https://www.kjv1611only.com/video/01salvation/Bosnian.vtt) |
 | `2e2da39486709e58` | Unconfirmed speaker · Brother Kevin Roe Memorial | speaker unconfirmed | [Captions](https://www.kjv1611only.com/video/02preaching/__Faithful_Word_Baptist_Church_LIVESTREAM/Brother_Memorial_9_17_2025.vtt) |
 | `b14274c34ddfce7f` | Unconfirmed speaker · Bulgarian | speaker unconfirmed | [Captions](https://www.kjv1611only.com/video/01salvation/Bulgarian.vtt) |
+| `41466cc9e32efa5d` | Unconfirmed speaker · Can Christians Drink Alcohol | speaker unconfirmed | [Captions](https://www.kjv1611only.com/video/02preaching/Sermon_Clips_Pastor_Mejia/Can_Christians_Drink_Alcohol.vtt) |
+| `c7d9204bef2487f9` | Unconfirmed speaker · Can Christians Drink Alcohol | speaker unconfirmed | [Captions](https://www.kjv1611only.com/video/02preaching/Sermon_Clips_Pastor_Thompson/Can_Christians_Drink_Alcohol.vtt) |
 | `0954b1641c6e2e39` | Unconfirmed speaker · Cantonese | speaker unconfirmed | [Captions](https://www.kjv1611only.com/video/01salvation/Cantonese.vtt) |
 | `137fb2e805bb0613` | Unconfirmed speaker · Chicago Needs Another Fire | speaker unconfirmed | [Captions](https://www.kjv1611only.com/video/02preaching/__Stedfast_Baptist_Church/Chicago_Preaching_Event.vtt) |
 | `b30ae26179e4f236` | Unconfirmed speaker · Chichewa | speaker unconfirmed | [Withheld](https://www.kjv1611only.com/video/01salvation/Chichewa.vtt) |

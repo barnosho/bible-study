@@ -304,6 +304,9 @@ def status(c, a):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    from tools.claims.reader import register
+
+    register(sub)
     for cmd, help_, fn in [
         ("read", "Print a KJV chapter, verse or range", scripture),
         ("find", "Search the KJV", find),
@@ -375,6 +378,10 @@ def main():
         if cmd in ("verse", "search"):
             p.add_argument("--all", action="store_true", help="allow several results per sermon")
     a = parser.parse_args()
+    if getattr(a, "claim_tool", False):
+        from tools.claims.reader import execute
+
+        return execute(a)
     if a.command in ("label", "outline"):
         c = connect()
         r = select_sermon(c, a.id)

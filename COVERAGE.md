@@ -15,9 +15,9 @@ This is a snapshot of the local preaching and salvation collections. A recording
 | Searchable passages | 521,479 |
 | Potential verse and chapter links | 793,600 |
 
-Automated checks examined 12,293 openings. The [recording review](curation/DECISIONS.md) contains 390 content decisions. 242 records still carry a [review flag](curation/REVIEW.md), including unconfirmed speakers. Use `python3 bible.py review` to see them. See [how labels work](curation/README.md).
+Automated checks examined 12,293 openings. The [recording review](curation/DECISIONS.md) contains 402 content decisions. 243 records still carry a [review flag](curation/REVIEW.md), including unconfirmed speakers. Use `python3 bible.py review` to see them. See [how labels work](curation/README.md).
 
-Of the records flagged for review, 134 have no confirmed speaker and 68 may have only partial text. The counts can overlap. Searchable text can include introductions and incomplete services. Inspect each passage before citing it.
+Of the records flagged for review, 136 have no confirmed speaker and 68 may have only partial text. The counts can overlap. Searchable text can include introductions and incomplete services. Inspect each passage before citing it.
 
 ## Archive snapshot
 
@@ -33,23 +33,23 @@ Counts include copies and omit excluded files. Different speakers may appear in 
 
 | Index label | Searchable | Catalog | No captions | Quality issues |
 |---|---:|---:|---:|---:|
-| Steven Anderson | 4,398 | 5,820 | 1,395 | 27 |
-| Bruce Mejia | 2,247 | 2,275 | 25 | 3 |
-| Jonathan Shelley | 1,469 | 1,513 | 16 | 28 |
-| Aaron Thompson | 1,289 | 1,349 | 53 | 7 |
+| Steven Anderson | 4,397 | 5,819 | 1,395 | 27 |
+| Bruce Mejia | 2,246 | 2,274 | 25 | 3 |
+| Jonathan Shelley | 1,467 | 1,511 | 16 | 28 |
+| Aaron Thompson | 1,287 | 1,347 | 53 | 7 |
 | Corbin Ressl | 756 | 844 | 71 | 17 |
 | Dillon Awes | 511 | 699 | 188 | 0 |
 | Matthew Stucky | 341 | 417 | 75 | 1 |
 | Enrique Reyes | 195 | 207 | 11 | 1 |
 | Justin Zhong | 128 | 141 | 12 | 1 |
 | Remy Thompson | 118 | 126 | 8 | 0 |
-| Unconfirmed speaker | 104 | 134 | 11 | 19 |
-| Chris Segura | 100 | 105 | 3 | 2 |
-| Ben Naim | 92 | 97 | 5 | 0 |
+| Unconfirmed speaker | 106 | 136 | 11 | 19 |
+| Chris Segura | 101 | 106 | 3 | 2 |
+| Ben Naim | 93 | 98 | 5 | 0 |
 | Diego Orozco | 85 | 92 | 7 | 0 |
 | Adrian Balic | 52 | 52 | 0 | 0 |
 | Jason · SFBC Spokane | 26 | 28 | 2 | 0 |
-| Multiple speakers | 20 | 21 | 1 | 0 |
+| Multiple speakers | 22 | 23 | 1 | 0 |
 | Alexander Larson | 19 | 20 | 1 | 0 |
 | Paul · SFBC Spokane | 19 | 19 | 0 | 0 |
 | Raymond Cooper | 17 | 19 | 1 | 1 |

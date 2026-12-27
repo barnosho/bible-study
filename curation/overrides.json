@@ -1,4 +1,10 @@
 {
+  "007cbdd31b604eab": {
+    "at": "07:50",
+    "basis": "The preacher announces this title and repeats it. The numeric suffix belongs to the archive filename. Compare the other caption track before counting this as independent testimony.",
+    "evidence": "is simply this, Race and Religion",
+    "title": "Race and Religion"
+  },
   "0093652f95b28f46": {
     "at": "56:20",
     "basis": "The fasting title belongs to a preacher the speaker quotes. The speaker returns to 1 Samuel 7 at 1:23:33.",
@@ -99,6 +105,12 @@
     "evidence": "issue of the tongue",
     "title": "Controlling the Tongue"
   },
+  "0ce5603b8ab50b3c": {
+    "at": "00:17",
+    "basis": "Shelley gives this title, repeats it across the next cue and explains the purpose of the parable from Luke 18:1.",
+    "evidence": "the title of the evening sermon is Men Ought Always to Pray",
+    "title": "Men Ought Always to Pray"
+  },
   "0cef83389f48bef1": {
     "at": "00:00",
     "basis": "The opening repeats the title and turns to Genesis 26. The original theme of sportsmanship is confirmed at 03:26.",
@@ -167,6 +179,12 @@
     "evidence": "Behold I make all things new",
     "title": "Behold, I Make All Things New"
   },
+  "11ad40803235aa04": {
+    "at": "46:07",
+    "basis": "The guest thanks Anderson and prays at 1:47:52 that he come home safely. The prayer at 25:42 mishears the surname. Compare the prayer at 45:34 on 0783383828284137 and the matching pulpit opening on a314d7e3972ba85f, both credited to Awes. The announcement at 31:08 concerns the following Sunday.",
+    "evidence": "thank you, Pastor Anderson, for the opportunity to come here",
+    "preacher": "Dillon Awes"
+  },
   "11dbef552f00c63b": {
     "at": "02:23",
     "basis": "The announced title replaces the speaker-only conference label.",
@@ -188,6 +206,18 @@
     ],
     "evidence": "Hidden Treasures",
     "title": "Hidden Treasures"
+  },
+  "16565b9efba506af": {
+    "at": "47:59",
+    "basis": "At 47:40 he introduces criticism directed at himself and at 48:08 he answers in the first person. Messages addressed to him at 12:42–12:46 and the parallel recording e506dceeb58ee147 confirm the attribution.",
+    "evidence": "Pastor Steven Anderson is very dangerous",
+    "preacher": "Steven Anderson"
+  },
+  "17203d354bcb751b": {
+    "at": "07:50",
+    "basis": "The preacher announces this title and repeats it. The numeric suffix belongs to the archive filename. Compare the other caption track before counting this as independent testimony.",
+    "evidence": "is simply this, Race and Religion",
+    "title": "Race and Religion"
   },
   "18f33844ba444510": {
     "at": "00:12",
@@ -374,6 +404,12 @@
     "basis": "He repeats the title and identifies this as the final installment in the series.",
     "evidence": "when the plague was stayed",
     "title": "When the Plague Was Stayed"
+  },
+  "29f5e0d9358826ab": {
+    "at": "00:03",
+    "basis": "Anderson identifies the quoted title as a video by I Think Biblically and introduces his response. At 00:15 and 35:53 he rejects the accusation. Keep the two voices distinct.",
+    "evidence": "This is a response to the video",
+    "title": "Response to “Errors in the King James Bible”"
   },
   "29f6e2f0ff760487": {
     "at": "02:48",
@@ -684,6 +720,12 @@
     "evidence": "second Timothy chapter two tonight",
     "title": "2 Timothy 2"
   },
+  "41466cc9e32efa5d": {
+    "at": "00:38",
+    "basis": "The clips 41466cc9e32efa5d and c7d9204bef2487f9 share the explanation at 00:38 and the second point at 02:38. The archive credits different preachers. Neither clip identifies the speaker. Do not treat these as independent witnesses.",
+    "evidence": "New wine referring to that unfermented fluid content",
+    "preacher": "Unconfirmed speaker"
+  },
   "4164ffd0df1c81c4": {
     "at": "01:02",
     "basis": "Mejia announces the three gifts twice after identifying the passage as part of his 1 Corinthians series. The archive title refers to faith healers, a subject he takes up at 28:28.",
@@ -930,6 +972,12 @@
     "basis": "Mejia names the subject Debates, then repeats the noun when explaining his topic.",
     "evidence": "simply this, Debates",
     "title": "Debates"
+  },
+  "5ae01fd4cffb8063": {
+    "at": "30:51",
+    "basis": "The reading at 27:06 and the exposition at 30:51 identify the chapter. The concluding prayer returns to the end of 2 Chronicles at 1:39:35. Retain the four kings in the archive title and omit the upload suffix.",
+    "evidence": "2 Chronicles chapter number 36",
+    "title": "2 Chronicles 36: The Reigns of Jehoahaz, Jehoiakim, Jehoiachin, and Zedekiah"
   },
   "5b13177bbaea2465": {
     "at": "46:49",
@@ -1585,9 +1633,10 @@
     "title": "Shining in a Crooked and Perverse Nation"
   },
   "9b7f9dd7186eb1dc": {
-    "at": "26:11",
-    "basis": "The announced title agrees with the filename and is repeated in the closing application.",
-    "evidence": "title of my sermon tonight is Consider the Consequences",
+    "at": "08:56",
+    "basis": "The announcement names Brother Ben. The prayer at 19:15 names him again, and the preacher thanks Shelley at 19:32. The matching recording 49b293d17960121f supplies the surname. The title is announced at 26:11 and repeated in the closing application.",
+    "evidence": "blessed to have Brother Ben filling in for us",
+    "preacher": "Ben Naim",
     "title": "Consider the Consequences"
   },
   "9bbd9b1ed764d5fe": {
@@ -2090,6 +2139,12 @@
     "evidence": "The Lord's Firebrands",
     "title": "The Lord's Firebrands"
   },
+  "c7d9204bef2487f9": {
+    "at": "00:38",
+    "basis": "The clips 41466cc9e32efa5d and c7d9204bef2487f9 share the explanation at 00:38 and the second point at 02:38. The archive credits different preachers. Neither clip identifies the speaker. Do not treat these as independent witnesses.",
+    "evidence": "New wine referring to that unfermented fluid content",
+    "preacher": "Unconfirmed speaker"
+  },
   "c832422c9ad37567": {
     "at": "00:37",
     "basis": "The introduction gives the title twice. The second version uses the plural blessings.",
@@ -2502,6 +2557,28 @@
     "basis": "The speaker identifies this as the third sermon in the chapter before announcing the title twice.",
     "evidence": "Biblical Separation. Biblical Separation.",
     "title": "2 Corinthians 6, Part 3 — Biblical Separation"
+  },
+  "e6cb8575ff9ac5c0": {
+    "at": "06:44",
+    "basis": "Inferred from the matching passage of Paid To Pray, bdae671119fdf4bf at 39:03. Compare 157f43cd78ea3913 at 06:43. Recording a546c69d168b75f3 names Segura at 03:35 and relates his involvement with Landmarks at 57:52.",
+    "evidence": "we shot one of the episodes in our Landmarks episodes",
+    "preacher": "Chris Segura"
+  },
+  "e8984907ff52e2f4": {
+    "at": "00:28",
+    "basis": "Shelley identifies himself as host. He introduces Steven Anderson as his guest at 01:20 on e8984907ff52e2f4 and 01:58 on e94ba418f9965318. Both participate in the discussion. Attribute individual turns only where the voice is clear.",
+    "evidence": "I'm your host, Pastor Shelley",
+    "kind": "discussion",
+    "preacher": "Multiple speakers",
+    "title": "Good Friday Debunked | Baptist Bias with Jonathan Shelley and Steven Anderson"
+  },
+  "e94ba418f9965318": {
+    "at": "01:00",
+    "basis": "Shelley identifies himself as host. He introduces Steven Anderson as his guest at 01:20 on e8984907ff52e2f4 and 01:58 on e94ba418f9965318. Both participate in the discussion. Attribute individual turns only where the voice is clear.",
+    "evidence": "The Baptist Bias. I'm your host Pastor Shelley",
+    "kind": "discussion",
+    "preacher": "Multiple speakers",
+    "title": "Good Friday Debunked | Baptist Bias with Jonathan Shelley and Steven Anderson"
   },
   "e95ce89ea275bb3c": {
     "at": "55:58",

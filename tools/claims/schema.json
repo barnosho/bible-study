@@ -1,0 +1,91 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "anchor": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "teaching",
+              "interpretation",
+              "application",
+              "objection",
+              "rebuttal",
+              "qualification"
+            ]
+          },
+          "claim": {
+            "type": "string"
+          },
+          "grounds": {
+            "type": "string"
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "objection": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "speaker": {
+            "type": "string"
+          },
+          "caution": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "anchor",
+          "topic",
+          "kind",
+          "claim",
+          "grounds",
+          "reasoning",
+          "references",
+          "objection",
+          "reply",
+          "speaker",
+          "caution"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "scope",
+    "arguments"
+  ]
+}

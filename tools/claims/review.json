@@ -1,0 +1,139 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "assessment": {
+      "type": "string"
+    },
+    "uncertain": {
+      "type": "boolean"
+    },
+    "remove": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "replace_or_add": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "anchor": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "teaching",
+              "interpretation",
+              "application",
+              "objection",
+              "rebuttal",
+              "qualification"
+            ]
+          },
+          "claim": {
+            "type": "string"
+          },
+          "grounds": {
+            "type": "string"
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "objection": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "speaker": {
+            "type": "string"
+          },
+          "caution": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "anchor",
+          "topic",
+          "kind",
+          "claim",
+          "grounds",
+          "reasoning",
+          "references",
+          "objection",
+          "reply",
+          "speaker",
+          "caution"
+        ]
+      }
+    },
+    "label_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "title",
+              "preacher",
+              "kind"
+            ]
+          },
+          "proposed": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "anchor": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "proposed",
+          "at",
+          "anchor",
+          "explanation"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "assessment",
+    "uncertain",
+    "remove",
+    "replace_or_add",
+    "label_findings"
+  ]
+}

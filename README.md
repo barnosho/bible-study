@@ -12,6 +12,7 @@ Ask a question in a Codex chat opened in this folder. The project uses the King 
 
 | To explore | Open |
 |---|---|
+| Doctrinal arguments by recording, speaker, verse and role | [Argument index](arguments/README.md) · [Progress](arguments/PROGRESS.md) · [Caption gaps](arguments/GAPS.md) |
 | A question with Scripture, arguments and sermon timestamps | [Study index](doctrine/README.md) |
 | The wider range of subjects in the archive | [Doctrinal concordance](TOPICS.md) |
 | What you have explicitly affirmed | [Convictions](personal/convictions.md) · [Open questions](personal/questions.md) · [History](personal/history.md) |
@@ -35,6 +36,8 @@ Run from the Bible folder with Python 3.9 or later and SQLite FTS5. Normal study
 python3 bible.py read "James 2:14-26"
 python3 bible.py find "not before God" --phrase
 python3 bible.py topics "eternal security"
+python3 bible.py arguments --reference "Romans 4:2" --status checked
+python3 bible.py argument-status
 python3 bible.py search "justified by works" --phrase --full --diverse
 python3 bible.py verse "Romans 4:2" --title "James 2"
 python3 bible.py related "Can a believer lose eternal life?"
@@ -64,4 +67,4 @@ The collection draws from the [published archive](https://allthepreaching.com/do
 | Recheck local files, corrections and the concordance offline | `python3 bible.py index` |
 | Build optional title vectors using Swift and macOS Natural Language | `python3 bible.py vectors` |
 
-For a damaged search database, stop any active import first. Move `library/study.sqlite3` and any matching WAL and SHM files into a backup folder, then run `python3 bible.py index`. A clone that lacks the caption cache needs `python3 bible.py update` first. The historical catalog can be rechecked with `python3 tools/sync.py --full` followed by `python3 bible.py index`. Keep the original material private. No automatic refresh runs in the background.
+For a damaged search database, stop any active import first. Move `library/study.sqlite3` and any matching WAL and SHM files into a backup folder, then run `python3 bible.py index`. A clone that lacks the caption cache needs `python3 bible.py update` first. The historical catalog can be rechecked with `python3 tools/sync.py --full` followed by `python3 bible.py index`. Keep the original material private. The archive does not refresh automatically. The separate [argument extraction](arguments/README.md) reads the saved snapshot. Pause that queue before changing the source index and resume it after replanning.
