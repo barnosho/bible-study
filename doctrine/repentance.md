@@ -31,3 +31,9 @@ Nineveh gives a real reason to preach against sin. It also shows why the consequ
 Matthew 27:3–5 says Judas “repented himself.” His confession identifies the sin he regretted, betraying innocent blood. He even returned the silver. Does that show he believed on Christ? Peter ties “repentance unto life” to believing on the Lord Jesus Christ (Acts 11:17–18). Matthew records no such change in Judas, whom Jesus identifies as lost in John 17:12 (compare John 6:64, 69–71).
 
 [Pastor Dillon Awes, The Wickedness Of Hypocrisy, 25:10](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Awes/The_Wickedness_Of_Hypocrisy.mp4#t=1510) uses Judas to show that repenting of sin does not save. The comparison with Acts 11 is the study’s reasoning.
+
+### How could a reprobate repent?
+
+John 12:39–40 specifies what hardening prevented in those hearers. They could no longer believe and be converted. Hebrews 6:6 says it is impossible “to renew them again unto repentance.” I understand the scope from verse 1, which pairs “repentance from dead works” with “faith toward God.” Neither passage says a person loses the ability to regret a particular act. Matthew 27:3–4 shows Judas could still recognize innocent blood. It does not date his hardening.
+
+[Pastor Steven Anderson, Wolves In Sheeps Clothing, 25:37–26:08](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/Wolves_In_Sheeps_Clothing.mp4#t=1537) describes Judas feeling bad and returning the money after Satan entered him. The comparison with Hebrews 6 is my inference.
