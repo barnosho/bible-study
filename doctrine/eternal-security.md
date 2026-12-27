@@ -26,3 +26,11 @@ Hebrews 12:5–11 treats [chastening](chastening.md) as a father's dealings with
 - **Pastor Bruce Mejia** pairs the warning against grieving the Spirit with the duration of the seal. He later explains chastening in terms of sonship. [Once Saved Always Saved · 38:26–39:00 and 1:14:11–1:14:51](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Mejia/Once_Saved_Always_Saved.vtt) · `5b83895504e3859d`
 
 **Next question.** What does Jesus mean when he says his sheep follow him in John 10:27? Start with verses 24–30 and compare [the role of works in James](james-2-and-romans-4.md).
+
+## Hebrews 6:4–9
+
+The sentence begins “For it is impossible” and reaches “to renew them again unto repentance” in verse 6. The impossibility concerns renewal. The question is whether those described had believed. John 10:28 rules out Christ’s sheep perishing.
+
+Pastor Steven Anderson reads this as final rejection after the Spirit reproves an unbeliever (John 16:8–9). See [Becoming A Reprobate, 41:10–41:41](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/Becoming_A_Reprobate.mp4#t=2470). Ephesians 1:13 places sealing after belief. On this reading the Spirit genuinely worked in them, but the passage never says they were sealed. Compare [reprobation](reprobation.md).
+
+“Partakers of the Holy Ghost” is the main difficulty. Pastor Jonathan Shelley leans toward believers in [Hebrews 6, 13:46–14:25](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Shelley/Hebrews_6.mp4#t=826) and reads verse 9 in terms of spiritual maturity [at 44:11–44:39](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Shelley/Hebrews_6.mp4#t=2651). Verse 10 mentions their labour of love. Thus verse 9 supports a contrast but alone cannot settle the prior spiritual state of those in verse 4.
