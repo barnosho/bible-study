@@ -4,6 +4,12 @@
 
 Ask a Bible question in this project. For example, “Why does James call Abraham justified by works? Trace the reasoning from the sermon, then test it against Romans 4.” The study instructions direct Codex to read the KJV, follow the preacher's argument and check the original captions. Your [convictions](../personal/convictions.md) stay separate.
 
+## What the index covers
+
+The [selection](SELECTION.md) keeps earlier work and prioritizes **8,371** of the sections that remained. It aims to cover combinations of preacher, KJV chapter and nearby wording that signals reasoning, including cases with no such marker. Recording priority and flags also affect selection. Sermons before 2017 remain eligible.
+
+The **22,659 deferred sections** remain fully searchable in the captions. Use `search`, `verse`, `context` and `leads` for focused questions. The same passage and wording can support different arguments, so a missing entry cannot rule out a teaching.
+
 ## Read four examples
 
 | Recording | What to look for |
@@ -30,7 +36,7 @@ Every entry identifies a recording, time span, matching cue, speaker or reported
 | Rebuttal | An answer to a challenge |
 | Qualification | A restriction, condition or distinction that limits a claim |
 
-Every distinct usable caption text gets a first reading. Higher-risk sections and a sample of other sections receive an independent second reading. When the reader finds only service material such as hymns or announcements and the caption scan finds no reasoning cues, an unflagged section can be indexed with zero arguments. The status shows how far each argument has been checked.
+Higher-risk sections and a sample of other selected sections receive an independent second reading. When the reader finds only service material such as hymns or announcements and the caption scan finds no reasoning cues, an unflagged section can be indexed with zero arguments. The status shows how far each argument has been checked.
 
 | Status | Meaning |
 |---|---|
@@ -52,6 +58,8 @@ python3 bible.py arguments --subject "Faith and works" --kind objection
 python3 bible.py arguments "assembly" --preacher Mejia --full
 python3 bible.py arguments --id 29f5e0d9358826ab --kind objection --speaker "I Think Biblically"
 python3 bible.py dossier 0f8a90460872824a
+python3 bible.py search "justified by works" --phrase
+python3 bible.py verse "Romans 4:2" --diverse
 python3 bible.py context 0f8a90460872824a 14:55 18:02
 python3 bible.py read "Romans 4:1-8"
 python3 bible.py leads "faith works" --relation challenge -n 4
@@ -64,7 +72,7 @@ python3 bible.py leads "faith works" --relation challenge -n 4
 
 ## Coverage and storage
 
-All distinct usable caption texts in this snapshot enter the reading queue, including clips and guest material. A recording's presence does not establish a pastor's affiliation. The [shared-wording audit](OVERLAP.md) flags texts with substantial overlap. Always check for a common source before treating two records as corroboration. An exact text copy points to the indexed original and counts once. Timestamps on a copy can differ. The [gap audit](GAPS.md) lists possible alternate copies separately. No audio was downloaded or transcribed for this run.
+The caption library includes clips and guest material. A recording's presence does not establish a pastor's affiliation. The [shared-wording audit](OVERLAP.md) flags texts with substantial overlap. Always check for a common source before treating two records as corroboration. An exact text copy points to the indexed original and counts once. Timestamps on a copy can differ. The [gap audit](GAPS.md) lists possible alternate copies separately. No audio was downloaded or transcribed for this run.
 
 Each argument belongs to the section where it starts. Sections last about 25 minutes with adjacent context. A locator matches 4–10 consecutive caption words after normalizing punctuation and case. For selected sections the reviewer compares the draft with the cues and available KJV excerpts and can add missed arguments, correct errors or flag uncertainty. Broad references and long passages may lack a full excerpt.
 
@@ -72,7 +80,7 @@ Each argument belongs to the section where it starts. Sections last about 25 min
 
 ## Continue the finite run
 
-The run uses existing captions only. It shares a local `codex app-server` over standard input and output (stdio). Each reading runs in a separate temporary thread with tools disabled. The runner increases concurrency as service capacity and available memory allow.
+Resuming continues the selected work on existing captions. Deferred sections stay deferred when this run finishes. The process shares a local `codex app-server` over standard input and output (stdio). Each reading runs in a separate temporary thread with tools disabled. The runner increases concurrency as service capacity and available memory allow.
 
 Searches and saved results stay on the Mac. Model calls send caption sections, labels and instructions to Codex. Review calls also include drafts and KJV excerpts. They require a network connection and use the existing ChatGPT sign-in and account usage. There is no paid API fallback or scheduled task.
 

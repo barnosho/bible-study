@@ -51,6 +51,8 @@ def db(writer=False):
           attempts INT DEFAULT 0, after REAL DEFAULT 0, detail TEXT DEFAULT '',updated TEXT,
           PRIMARY KEY(sid,lo));
         CREATE INDEX IF NOT EXISTS todo ON jobs(stage,after);
+        CREATE TABLE IF NOT EXISTS focus(sid TEXT,lo INT,rank INT UNIQUE,gain INT,reason TEXT,
+          revision TEXT,PRIMARY KEY(sid,lo));
         CREATE TABLE IF NOT EXISTS results(sid TEXT,lo INT,hi INT,phase TEXT,description TEXT,
           payload TEXT, usage TEXT,stamp TEXT,PRIMARY KEY(sid,lo,phase));
         CREATE INDEX IF NOT EXISTS recent_results ON results(stamp,phase);
@@ -178,6 +180,10 @@ def plan(c):
         if old.get(sid) != rev and state == "available":
             add.extend((sid, lo, hi, stamp()) for lo, hi in sections(r["duration"]))
     changed = set(old) - {r[0] for r in todo if old.get(r[0]) == r[-2]}
+    if (changed or add) and c.execute("SELECT 1 FROM focus LIMIT 1").fetchone():
+        raise ValueError(
+            "The caption snapshot changed. Reconcile the saved selection before replanning."
+        )
     with c:
         for sid in changed:
             saved = [dict(r) for r in c.execute("SELECT * FROM results WHERE sid=?", (sid,))]

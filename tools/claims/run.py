@@ -191,7 +191,25 @@ def choose(c, busy, review, offset):
     where = "AND s.duration<400" if offset % 7 == 4 else ""
     # Keep one lane for short recordings. Interleave reviews, study sources, and the general catalog.
     desired = ("extracted", "queued") if review else ("queued", "extracted")
+    focused = c.execute("SELECT 1 FROM focus LIMIT 1").fetchone()
     for stage in desired:
+        if focused and stage == "queued":
+            # Interleave the high-coverage choices with required study and attribution work.
+            preferred = " AND f.reason='additional combinations'" if offset % 5 else ""
+            for extra in [preferred, ""] if preferred else [""]:
+                row = c.execute(
+                    """SELECT s.*,j.lo,j.hi,j.stage,j.attempts,j.detail FROM focus f
+                    CROSS JOIN jobs j ON j.sid=f.sid AND j.lo=f.lo
+                    CROSS JOIN sources s ON s.id=j.sid AND s.revision=f.revision
+                    WHERE j.stage='queued' AND j.after<=? """
+                    + clause
+                    + extra
+                    + " ORDER BY f.rank LIMIT 1",
+                    (time.time(), *args),
+                ).fetchone()
+                if row:
+                    return dict(row, flags=json.loads(row["flags"]))
+            continue
         for extra in [where, ""] if where else [""]:
             order = "s.priority,j.sid,j.lo"
             if stage == "extracted":
@@ -218,10 +236,13 @@ def choose(c, busy, review, offset):
 
 def routine_service(row, data):
     """Only skip a repeat when the reading and the caption scan agree."""
-    return bool(re.search(
-        r"\b(hymns?|singing|songs?|announcements?|service logistics|prayers?|scripture reading|bible reading)\b",
-        data["scope"], re.I,
-    )) and not quality.check_leads(row, [])
+    return bool(
+        re.search(
+            r"\b(hymns?|singing|songs?|announcements?|service logistics|prayers?|scripture reading|bible reading)\b",
+            data["scope"],
+            re.I,
+        )
+    ) and not quality.check_leads(row, [])
 
 
 def needs_audit(row, data, valid, issues, lines):
@@ -251,9 +272,10 @@ def needs_audit(row, data, valid, issues, lines):
         return True
     if not valid:
         return not routine_service(row, data)
-    return len(valid) <= 2 and sum(
-        len(t.split()) for a, b, t in lines if row["lo"] <= a < row["hi"]
-    ) > 750
+    return (
+        len(valid) <= 2
+        and sum(len(t.split()) for a, b, t in lines if row["lo"] <= a < row["hi"]) > 750
+    )
 
 
 def record(c, row, outcome):
@@ -289,9 +311,11 @@ def record(c, row, outcome):
         data["audit"]["resolved"] = data["audit"].pop("label_findings")
         uncertain = data["audit"]["uncertain"]
     hold = bool(issues) or uncertain
-    if not valid and not routine_service(row, data) and sum(
-        len(t.split()) for a, b, t in lines if lo <= a < hi
-    ) > 550:
+    if (
+        not valid
+        and not routine_service(row, data)
+        and sum(len(t.split()) for a, b, t in lines if lo <= a < hi) > 550
+    ):
         hold = True
     duplicates = quality.collisions(c, sid, lo, hi, valid)
     if duplicates:

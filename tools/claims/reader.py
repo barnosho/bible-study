@@ -55,7 +55,32 @@ def heartbeat():
         return {"state": "no current worker detected", "active": []}
 
 
-def statistics(c):
+def focused_sections(c):
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='focus'").fetchone():
+        return {}
+    return {
+        r[0]: r[1:]
+        for r in c.execute(
+            """SELECT f.sid,count(*),count(r.sid),
+                      sum(r.sid IS NULL AND j.stage NOT IN ('held','gap')),
+                      sum(j.stage='held'),sum(j.stage='gap')
+               FROM focus f JOIN jobs j ON j.sid=f.sid AND j.lo=f.lo
+               LEFT JOIN results r ON r.sid=f.sid AND r.lo=f.lo AND r.phase='reader'
+               GROUP BY f.sid"""
+        )
+    }
+
+
+def statistics(c, focus=None):
+    if focus is None:
+        focus = focused_sections(c)
+    selected = []
+    if focus:
+        total, saved, remaining, held, gap = map(sum, zip(*focus.values()))
+        selected.append(
+            f"Focused sections • {saved:,} / {total:,} first readings saved • "
+            f"{remaining:,} first passes remaining • {held:,} held • {gap:,} without words"
+        )
     summary = Counter(dict(c.execute("SELECT stage,count(*) FROM jobs GROUP BY stage")))
     source = Counter(
         dict(c.execute("SELECT availability,count(*) FROM sources GROUP BY availability"))
@@ -66,20 +91,25 @@ def statistics(c):
        SELECT sid,min(stage='done') finished,min(stage IN ('indexed','done')) covered,
        min(stage IN ('extracted','indexed','done','held') AND EXISTS
        (SELECT 1 FROM results r WHERE r.sid=j.sid AND r.lo=j.lo AND r.phase='reader')) already
-       FROM jobs j GROUP BY sid HAVING max(stage<>'queued')=1)""").fetchone()
+       FROM jobs j GROUP BY sid HAVING max(stage NOT IN ('queued','deferred'))=1)""").fetchone()
     )
     info = heartbeat()
     note = info.get("detail", "")
-    recent = Counter(dict(c.execute(
-        """SELECT phase,count(*) FROM results
+    recent = Counter(
+        dict(
+            c.execute(
+                """SELECT phase,count(*) FROM results
            WHERE stamp >= datetime('now','-5 minutes') GROUP BY phase"""
-    )))
+            )
+        )
+    )
     return [
         f"Worker state at {stamp()} • {info['state']} • {len(info['active'])} active sections"
         + (f" • target {info['target']} workers" if info.get("target") is not None else "")
         + (f" • {note}" if note else ""),
+        *selected,
         f"Recordings • {source['available']:,} distinct texts • {started:,} started • {fully_read or 0:,} read throughout • {indexed or 0:,} indexed or checked throughout • {done or 0:,} checked throughout",
-        f"Sections • {sum(summary.values()):,} total • {summary['queued']:,} awaiting first pass • {summary['extracted']:,} awaiting second pass • {summary['indexed']:,} indexed • {summary['done']:,} checked • {summary['held']:,} held • {summary['gap']:,} without words",
+        f"All sections • {sum(summary.values()):,} total • {summary['deferred']:,} deferred (captions searchable) • {summary['queued']:,} awaiting first pass • {summary['extracted']:,} awaiting second pass • {summary['indexed']:,} indexed • {summary['done']:,} checked • {summary['held']:,} held • {summary['gap']:,} without words",
         f"Arguments • {counts['checked']:,} checked • {counts['anchored']:,} anchored • {counts['draft']:,} draft • {counts['needs review']:,} need review",
         f"Last 5 minutes • {recent['reader']:,} first readings saved • {recent['review']:,} second readings saved",
     ]
@@ -282,7 +312,8 @@ def dossier(c, sid):
         f"{len(items)} arguments · {sum(x['status'] == 'anchored' for x in items)} anchored · "
         f"{sum(x['status'] == 'checked' for x in items)} checked · {len(jobs)} sections · "
         f"{sum(j['stage'] == 'indexed' for j in jobs)} indexed · "
-        f"{sum(j['stage'] == 'done' for j in jobs)} checked · {stamp()}",
+        f"{sum(j['stage'] == 'done' for j in jobs)} checked · "
+        f"{sum(j['stage'] == 'deferred' for j in jobs)} deferred · {stamp()}",
         "",
         "Anchored arguments passed automated evidence checks. Checked arguments also received a second reading.",
         "",
@@ -423,7 +454,8 @@ def scan_data():
 
 
 def report(c):
-    summary = statistics(c)
+    focus = focused_sections(c)
+    summary = statistics(c, focus)
     scan = scan_data()
     totals = Counter()
     counts = {
@@ -435,7 +467,7 @@ def report(c):
     jobs = {
         r[0]: r[1:]
         for r in c.execute(
-            """SELECT sid,count(*),sum(stage='queued'),sum(stage='extracted'),sum(stage='indexed'),sum(stage='done'),sum(stage='held'),sum(stage='gap') FROM jobs GROUP BY sid"""
+            """SELECT sid,count(*),sum(stage='queued'),sum(stage='extracted'),sum(stage='indexed'),sum(stage='done'),sum(stage='held'),sum(stage='gap'),sum(stage='deferred') FROM jobs GROUP BY sid"""
         )
     }
     with (
@@ -461,10 +493,16 @@ def report(c):
                 "checked_sections",
                 "held_sections",
                 "wordless_sections",
+                "deferred_sections",
                 "checked_arguments",
                 "anchored_arguments",
                 "draft_arguments",
                 "review_arguments",
+                "focused_sections",
+                "focused_first_passes_saved",
+                "focused_first_passes_remaining",
+                "focused_held_sections",
+                "focused_wordless_sections",
             ]
         )
         intervals.writerow(["id", "preacher_label", "title", "start", "end", "seconds"])
@@ -499,7 +537,11 @@ def report(c):
                 for lo, hi in gaps:
                     intervals.writerow(key[:3] + [clock(lo), clock(hi), hi - lo])
             coverage.writerow(
-                key + detail + list(jobs.get(sid, ("",) * 7)) + list(counts.get(sid, (0,) * 4))
+                key
+                + detail
+                + list(jobs.get(sid, ("",) * 8))
+                + list(counts.get(sid, (0,) * 4))
+                + list(focus.get(sid, (0,) * 5))
             )
     with atomic(DIR / "label-findings.tsv") as f:
         w = tsv(f)
@@ -530,6 +572,13 @@ def report(c):
         "[How to use the evidence](README.md) · [Caption audit](GAPS.md) · [Shared wording](OVERLAP.md) · [Every recording](../library/arguments/coverage.tsv)",
         "",
     ]
+    if focus:
+        out += [
+            "[How the focused sections were selected](SELECTION.md)",
+            "",
+            "Focused counts include only the selected sections. Saved readings include any later held for review. Remaining first passes exclude holds and wordless sections. Deferred captions stay searchable outside this pass.",
+            "",
+        ]
     out += [summary[0], ""]
     for line in summary[1:]:
         k, *stats = line.split(" • ")
@@ -537,7 +586,7 @@ def report(c):
     out += [
         "An indexed section contains the first reading after automated checks of evidence locations and references. Its arguments are marked anchored. A checked section also passed a second model reading. Both can still contain errors or omit a point.",
         "",
-        "“Read throughout” means every assigned section has a reader result. “Indexed or checked throughout” counts recordings whose sections all reached one of those two stages. “Checked throughout” is the subset with a second reading for every section. The captions may have missing words.",
+        "“Read throughout” requires a reader result for every section of the recording. A deferred section counts as unread. “Indexed or checked throughout” counts recordings whose sections all reached one of those two stages. “Checked throughout” is the subset with a second reading for every section. The captions may have missing words.",
         "",
         "## What has text",
         "",

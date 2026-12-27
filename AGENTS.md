@@ -24,11 +24,13 @@ Run the following tools from the project root. Do the searches yourself. The use
 
 ## Extraction priorities
 
-Read every distinct usable text in the existing captions and list gaps. Prioritize new sermon coverage and distinct arguments. Revisit errors that affect doctrine, reasoning, speaker, passage, objections or evidence location. Leave harmless presentation differences alone.
+Follow the owner’s [section selection](arguments/SELECTION.md). Keep prior work. Of the sections remaining at selection time, 8,371 were chosen to cover combinations of preacher, KJV chapter and nearby reasoning marker, including cases with no marker. Priority and flags also inform selection. Recordings before 2017 remain eligible.
+
+All 22,659 deferred sections remain searchable in the captions. Investigate relevant material on demand with `search`, `verse`, `context` and `leads` through `python3 bible.py`. Never assume the argument index captures every distinct argument. Correct substantive errors in doctrine, reasoning, speaker, passage, objections or evidence location.
 
 An `anchored` entry (section stage `indexed`) passed automated checks for timestamps, a matching caption phrase and valid KJV ranges. Give higher-risk sections and a sample of other sections an independent second reading. Entries that pass are `checked`. A `draft` awaits that reading. Unresolved issues are marked `needs review`.
 
-To resume unfinished work, use `python3 -m tools.claims.run background`. The runner shares a local Codex app-server over stdio, uses separate temporary threads with tools disabled and increases concurrency within service and memory limits. Use the existing sign-in only. Do not schedule recurring tasks or fall back to a paid API.
+Resume selected work with `python3 -m tools.claims.run background`. Do not automatically expand the queue to deferred sections. The runner shares a local Codex app-server over stdio, uses separate temporary threads with tools disabled and increases concurrency within service and memory limits. Use the existing sign-in only. Do not schedule recurring tasks or fall back to a paid API.
 
 ## What to remember
 

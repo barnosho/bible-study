@@ -104,7 +104,10 @@ class Engine:
                         "title": "Sermon index",
                         "version": "1.0",
                     },
-                    "capabilities": {"experimentalApi": True},
+                    "capabilities": {
+                        "experimentalApi": True,
+                        "optOutNotificationMethods": ["item/agentMessage/delta"],
+                    },
                 },
             )
             self.send({"method": "initialized", "params": {}})
