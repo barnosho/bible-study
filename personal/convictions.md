@@ -21,3 +21,7 @@ Use established, leaning toward, under investigation, rejected or undecided. Rec
 ## Study method clarified on 2026-12-27
 
 Established correction after the Leviticus 20:13 study. The earlier instruction to reason independently within the framework was interpreted too broadly. “you are not ever supposed to contradict the framework with your own reasoning” applies to all studies. This clarifies the method without recording a personal position on the civil penalty.
+
+## Comparing interpretations on 2026-12-27
+
+Explicit permission during the Hebrews 6 discussion clarifies the earlier boundary. The assistant may use its own reasoning to choose between interpretations within the framework. This does not record a personal preference for either interpretation.

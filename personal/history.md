@@ -11,3 +11,7 @@ Established correction after the Leviticus 20:13 study. The earlier instruction 
 ## Framework clarified on 2026-12-27
 
 The New IFB framework was previously recorded in general terms. I explicitly clarified that “the reprobate doctrine is part of the framework”. This records its inclusion without inferring any further position on particular applications.
+
+## Comparing interpretations on 2026-12-27
+
+Explicit permission during the Hebrews 6 discussion clarifies the earlier boundary. The assistant may use its own reasoning to choose between interpretations within the framework. This does not record a personal preference for either interpretation.
