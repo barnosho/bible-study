@@ -70,6 +70,10 @@ def statistics(c):
     )
     info = heartbeat()
     note = info.get("detail", "")
+    recent = Counter(dict(c.execute(
+        """SELECT phase,count(*) FROM results
+           WHERE stamp >= datetime('now','-5 minutes') GROUP BY phase"""
+    )))
     return [
         f"Worker state at {stamp()} • {info['state']} • {len(info['active'])} active sections"
         + (f" • target {info['target']} workers" if info.get("target") is not None else "")
@@ -77,6 +81,7 @@ def statistics(c):
         f"Recordings • {source['available']:,} distinct texts • {started:,} started • {fully_read or 0:,} read throughout • {indexed or 0:,} indexed or checked throughout • {done or 0:,} checked throughout",
         f"Sections • {sum(summary.values()):,} total • {summary['queued']:,} awaiting first pass • {summary['extracted']:,} awaiting second pass • {summary['indexed']:,} indexed • {summary['done']:,} checked • {summary['held']:,} held • {summary['gap']:,} without words",
         f"Arguments • {counts['checked']:,} checked • {counts['anchored']:,} anchored • {counts['draft']:,} draft • {counts['needs review']:,} need review",
+        f"Last 5 minutes • {recent['reader']:,} first readings saved • {recent['review']:,} second readings saved",
     ]
 
 

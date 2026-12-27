@@ -53,6 +53,7 @@ def db(writer=False):
         CREATE INDEX IF NOT EXISTS todo ON jobs(stage,after);
         CREATE TABLE IF NOT EXISTS results(sid TEXT,lo INT,hi INT,phase TEXT,description TEXT,
           payload TEXT, usage TEXT,stamp TEXT,PRIMARY KEY(sid,lo,phase));
+        CREATE INDEX IF NOT EXISTS recent_results ON results(stamp,phase);
         CREATE TABLE IF NOT EXISTS arguments(id INTEGER PRIMARY KEY,sid TEXT,lo INT,start INT,stop INT,
           marker REAL,topic TEXT,kind TEXT,claim TEXT,grounds TEXT,reasoning TEXT,refs TEXT,
           objection TEXT,reply TEXT,speaker TEXT,anchor TEXT,caution TEXT,status TEXT);
