@@ -14,6 +14,7 @@ Start with a question or a passage. The studies draw on the [King James Bible](.
 | [Can a believer lose eternal life?](eternal-security.md) | John 10:24–30, 1 John 5:10–13 |
 | [Does water baptism save a person?](baptism.md) | Acts 8:35–39, Acts 10:43–48 |
 | [What is a local church?](local-church.md) | Acts 2:41–47, 1 Corinthians 1:2 |
+| [Whom does Leviticus 20:13 address?](leviticus-20.md) | Leviticus 20:22–24, Romans 12:19–13:4 |
 
 ## Christian living
 
