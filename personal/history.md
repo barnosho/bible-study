@@ -19,3 +19,7 @@ Explicit permission during the Hebrews 6 discussion clarifies the earlier bounda
 ## Application of reprobation on 2026-12-27
 
 Previously only the general doctrine was recorded. After the studies of Balaam, Tyler Doka and Noah Samuel Zielke, I clarified that “all of these people are definitely reprobates according to the framework. there is no room for disagreement.” This settles their classification for my studies. I did not specify when each became reprobate.
+
+## Doctrinal reprobation on 2026-12-27
+
+I clarified that the three settled cases illustrate a general principle of doctrinal reprobation. The earlier entry recorded only individual applications. The principle applies to future studies as well. I have not specified an exhaustive test for other cases.
