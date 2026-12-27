@@ -25,3 +25,9 @@ Nineveh gives a real reason to preach against sin. It also shows why the consequ
 - **Pastor Aaron Thompson** identifies the works in Jonah 3:10 and distinguishes Nineveh's physical deliverance from spiritual salvation. [Jonah 3 Repentance & Salvation · 1:07:09–1:08:14 and 1:10:12–1:11:26](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Thompson/Jonah_3_Repentance_%26_Salvation.vtt) · `d7f260acc97cb1ed`
 
 **Next question.** In Matthew 3:7–9, what is the difference between repentance and the fruits John calls for? Compare [faith and works in James](james-2-and-romans-4.md) and [baptism in Acts 2](baptism.md).
+
+## What did Judas repent of?
+
+Matthew 27:3–5 says Judas “repented himself.” His confession identifies the sin he regretted, betraying innocent blood. He even returned the silver. Does that show he believed on Christ? Peter ties “repentance unto life” to believing on the Lord Jesus Christ (Acts 11:17–18). Matthew records no such change in Judas, whom Jesus identifies as lost in John 17:12 (compare John 6:64, 69–71).
+
+[Pastor Dillon Awes, The Wickedness Of Hypocrisy, 25:10](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Awes/The_Wickedness_Of_Hypocrisy.mp4#t=1510) uses Judas to show that repenting of sin does not save. The comparison with Acts 11 is the study’s reasoning.
