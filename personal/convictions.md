@@ -6,6 +6,7 @@ Only positions I have personally stated belong here. The date for the first entr
 |---|---|---|---|
 | Established | I am a New Independent Fundamental Baptist Christian. | 2026-12-27 | My description of my faith when I requested this project. |
 | Established | I am KJV only. | 2026-12-27 | My explicit answer about the Bible text for this project. |
+| Established framework | The reprobate doctrine is part of the New IFB framework for this project. | 2026-12-27 | My explicit clarification of the framework’s scope. |
 
 ## How I want to study
 

@@ -7,3 +7,7 @@ I established my New IFB affiliation and KJV-only position as the starting point
 ## Study method clarified on 2026-12-27
 
 Established correction after the Leviticus 20:13 study. The earlier instruction to reason independently within the framework was interpreted too broadly. “you are not ever supposed to contradict the framework with your own reasoning” applies to all studies. This clarifies the method without recording a personal position on the civil penalty.
+
+## Framework clarified on 2026-12-27
+
+The New IFB framework was previously recorded in general terms. I explicitly clarified that “the reprobate doctrine is part of the framework”. This records its inclusion without inferring any further position on particular applications.
