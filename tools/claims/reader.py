@@ -1,4 +1,4 @@
-"""Read-only retrieval and local study reports for the two-pass sermon index."""
+"""Read-only retrieval and local study reports for the sermon argument index."""
 
 from __future__ import annotations
 
@@ -61,18 +61,22 @@ def statistics(c):
         dict(c.execute("SELECT availability,count(*) FROM sources GROUP BY availability"))
     )
     counts = Counter(dict(c.execute("SELECT status,count(*) FROM arguments GROUP BY status")))
-    started, done, fully_read = c.execute("""SELECT count(*),sum(finished),sum(already) FROM (
-       SELECT sid,min(stage='done') finished,min(stage IN ('extracted','done','held') AND EXISTS
+    started, done, indexed, fully_read = (
+        c.execute("""SELECT count(*),sum(finished),sum(covered),sum(already) FROM (
+       SELECT sid,min(stage='done') finished,min(stage IN ('indexed','done')) covered,
+       min(stage IN ('extracted','indexed','done','held') AND EXISTS
        (SELECT 1 FROM results r WHERE r.sid=j.sid AND r.lo=j.lo AND r.phase='reader')) already
        FROM jobs j GROUP BY sid HAVING max(stage<>'queued')=1)""").fetchone()
+    )
     info = heartbeat()
     note = info.get("detail", "")
     return [
         f"Worker state at {stamp()} • {info['state']} • {len(info['active'])} active sections"
+        + (f" • target {info['target']} workers" if info.get("target") is not None else "")
         + (f" • {note}" if note else ""),
-        f"Recordings • {source['available']:,} distinct texts • {started:,} started • {fully_read or 0:,} read throughout • {done or 0:,} checked throughout",
-        f"Sections • {sum(summary.values()):,} total • {summary['queued']:,} awaiting first pass • {summary['extracted']:,} awaiting second pass • {summary['done']:,} checked • {summary['held']:,} held • {summary['gap']:,} without words",
-        f"Arguments • {counts['checked']:,} checked • {counts['draft']:,} draft • {counts['needs review']:,} need review",
+        f"Recordings • {source['available']:,} distinct texts • {started:,} started • {fully_read or 0:,} read throughout • {indexed or 0:,} indexed or checked throughout • {done or 0:,} checked throughout",
+        f"Sections • {sum(summary.values()):,} total • {summary['queued']:,} awaiting first pass • {summary['extracted']:,} awaiting second pass • {summary['indexed']:,} indexed • {summary['done']:,} checked • {summary['held']:,} held • {summary['gap']:,} without words",
+        f"Arguments • {counts['checked']:,} checked • {counts['anchored']:,} anchored • {counts['draft']:,} draft • {counts['needs review']:,} need review",
     ]
 
 
@@ -191,9 +195,7 @@ def search(c, a):
     else:
         joins = "arguments a JOIN sources s ON s.id=a.sid"
         idx = "search"
-        order = (
-            "CASE a.status WHEN 'checked' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END,s.id,a.start,a.id"
-        )
+        order = "CASE a.status WHEN 'checked' THEN 0 WHEN 'anchored' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END,s.id,a.start,a.id"
     if a.id:
         where.append("a.sid=?")
         params.append(resolve(c, a.id)["id"])
@@ -272,7 +274,12 @@ def dossier(c, sid):
         "",
         f"**{clean(s['preacher'])}** · {s['kind']} · {clock(s['duration'])} · `{sid}`",
         "",
-        f"{len(items)} indexed arguments · {sum(j['stage'] == 'done' for j in jobs)} of {len(jobs)} sections checked · {stamp()}",
+        f"{len(items)} arguments · {sum(x['status'] == 'anchored' for x in items)} anchored · "
+        f"{sum(x['status'] == 'checked' for x in items)} checked · {len(jobs)} sections · "
+        f"{sum(j['stage'] == 'indexed' for j in jobs)} indexed · "
+        f"{sum(j['stage'] == 'done' for j in jobs)} checked · {stamp()}",
+        "",
+        "Anchored arguments passed automated evidence checks. Checked arguments also received a second reading.",
         "",
         "These are paraphrases. "
         + (
@@ -330,7 +337,7 @@ def dossier(c, sid):
 
 
 def register(sub):
-    sub.add_parser("argument-status", help="Coverage of the two-pass argument extraction")
+    sub.add_parser("argument-status", help="Coverage of argument extraction and review")
     sub.add_parser("argument-report", help="Refresh the local Markdown and TSV coverage reports")
     p = sub.add_parser("dossier", help="Chronological argument notes for one recording")
     p.add_argument("id")
@@ -351,7 +358,7 @@ def register(sub):
                 "--reference",
                 help="Find explicit verse ranges, whole chapters or books. A verse query omits chapter-only links.",
             )
-            p.add_argument("--status", choices=["checked", "draft", "needs review"])
+            p.add_argument("--status", choices=["checked", "anchored", "draft", "needs review"])
             p.add_argument("--kind", choices=KINDS)
         else:
             p.add_argument("--relation", choices=list(patterns))
@@ -417,13 +424,13 @@ def report(c):
     counts = {
         r[0]: r[1:]
         for r in c.execute(
-            """SELECT sid,sum(status='checked'),sum(status='draft'),sum(status='needs review') FROM arguments GROUP BY sid"""
+            """SELECT sid,sum(status='checked'),sum(status='anchored'),sum(status='draft'),sum(status='needs review') FROM arguments GROUP BY sid"""
         )
     }
     jobs = {
         r[0]: r[1:]
         for r in c.execute(
-            """SELECT sid,count(*),sum(stage='queued'),sum(stage='extracted'),sum(stage='done'),sum(stage='held'),sum(stage='gap') FROM jobs GROUP BY sid"""
+            """SELECT sid,count(*),sum(stage='queued'),sum(stage='extracted'),sum(stage='indexed'),sum(stage='done'),sum(stage='held'),sum(stage='gap') FROM jobs GROUP BY sid"""
         )
     }
     with (
@@ -445,10 +452,12 @@ def report(c):
                 "sections",
                 "queued",
                 "first_pass_only",
+                "indexed_sections",
                 "checked_sections",
                 "held_sections",
                 "wordless_sections",
                 "checked_arguments",
+                "anchored_arguments",
                 "draft_arguments",
                 "review_arguments",
             ]
@@ -485,7 +494,7 @@ def report(c):
                 for lo, hi in gaps:
                     intervals.writerow(key[:3] + [clock(lo), clock(hi), hi - lo])
             coverage.writerow(
-                key + detail + list(jobs.get(sid, ("",) * 6)) + list(counts.get(sid, (0, 0, 0)))
+                key + detail + list(jobs.get(sid, ("",) * 7)) + list(counts.get(sid, (0,) * 4))
             )
     with atomic(DIR / "label-findings.tsv") as f:
         w = tsv(f)
@@ -521,7 +530,9 @@ def report(c):
         k, *stats = line.split(" • ")
         out += [f"**{k}**  " + " · ".join(stats), ""]
     out += [
-        "A checked section passed a second model reading and automated checks. It can still contain errors or omit a point. “Read throughout” counts assigned sections with a reader result. The source may have missing words.",
+        "An indexed section contains the first reading after automated checks of evidence locations and references. Its arguments are marked anchored. A checked section also passed a second model reading. Both can still contain errors or omit a point.",
+        "",
+        "“Read throughout” means every assigned section has a reader result. “Indexed or checked throughout” counts recordings whose sections all reached one of those two stages. “Checked throughout” is the subset with a second reading for every section. The captions may have missing words.",
         "",
         "## What has text",
         "",
@@ -534,8 +545,8 @@ def report(c):
         "",
         "## Selected recordings",
         "",
-        "| Recording | Sections checked | Checked arguments | Draft | Need review |",
-        "|---|---:|---:|---:|---:|",
+        "| Recording | Sections indexed | Sections checked | Checked arguments | Anchored | Draft | Need review |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for sid in (
         "0f8a90460872824a",
@@ -547,17 +558,17 @@ def report(c):
         if sid not in jobs:
             continue
         s = c.execute("SELECT * FROM sources WHERE id=?", (sid,)).fetchone()
-        n, _, _, done, *_ = jobs[sid]
+        n, _, _, indexed, done, *_ = jobs[sid]
         if sid in counts:
             with atomic(DIR / "notes" / (sid + ".md")) as f:
                 f.write(dossier(c, sid))
-            a, b, d = counts[sid]
+            checked, anchored, draft, review = counts[sid]
             out.append(
-                f"| [{clean(s['title'])}](../library/arguments/notes/{sid}.md) · {clean(s['preacher'])} | {done}/{n} | {a} | {b} | {d} |"
+                f"| [{clean(s['title'])}](../library/arguments/notes/{sid}.md) · {clean(s['preacher'])} | {indexed}/{n} | {done}/{n} | {checked} | {anchored} | {draft} | {review} |"
             )
     out += ["", "## Most recent decisions", ""]
     for r in c.execute(
-        """SELECT e.action,e.sid,e.lo,e.note,s.title,s.preacher FROM events e JOIN sources s ON s.id=e.sid WHERE action IN ('reader','review','gap','hold','paused','quota','retry') ORDER BY seq DESC LIMIT 8"""
+        """SELECT e.action,e.sid,e.lo,e.note,s.title,s.preacher FROM events e JOIN sources s ON s.id=e.sid WHERE action IN ('reader','indexed','review','gap','hold','paused','quota','retry') ORDER BY seq DESC LIMIT 8"""
     ):
         out.append(
             f"- {clean(r['title'])} · {clean(r['preacher'])} · `{r['sid']}` at {clock(r['lo'])} · {r['action']} · {clean(r['note'])}"

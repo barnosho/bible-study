@@ -74,6 +74,13 @@ def check():
         counts = Counter()
         if c.execute("PRAGMA quick_check").fetchone()[0] != "ok":
             raise ValueError("Database integrity error")
+        missing = c.execute(
+            """SELECT j.sid,j.lo FROM jobs j WHERE j.stage IN ('indexed','done')
+               AND NOT EXISTS (SELECT 1 FROM results r WHERE r.sid=j.sid AND r.lo=j.lo
+               AND r.phase=CASE j.stage WHEN 'indexed' THEN 'reader' ELSE 'review' END) LIMIT 1"""
+        ).fetchone()
+        if missing:
+            raise ValueError(f"Missing index payload for {missing['sid']} at {missing['lo']}")
         sql = """SELECT j.sid,j.lo,j.hi,j.stage,r.phase,r.payload FROM jobs j JOIN results r ON
             r.sid=j.sid AND r.lo=j.lo AND r.phase=CASE WHEN j.stage IN ('done','held')
             AND EXISTS (SELECT 1 FROM results v WHERE v.sid=j.sid AND v.lo=j.lo AND v.phase='review')
@@ -96,10 +103,14 @@ def check():
                 issues or r["phase"] != "review" or doc["audit"]["uncertain"]
             ):
                 raise ValueError(f"{last} at {r['lo']} marked checked without a clean review")
+            if r["stage"] == "indexed" and (issues or r["phase"] != "reader"):
+                raise ValueError(f"{last} at {r['lo']} marked indexed without clean evidence")
             if len(saved) != len(valid):
                 raise ValueError(f"Incorrect row count for {last} at {r['lo']}")
             for (a, b, m, x), record in zip(valid, saved):
-                if (record["status"] == "checked") != (r["stage"] == "done"):
+                if (record["status"] == "checked") != (r["stage"] == "done") or (
+                    record["status"] == "anchored"
+                ) != (r["stage"] == "indexed"):
                     raise ValueError(f"Status mismatch on {last} at {a}")
                 if (
                     a != record["start"]
@@ -114,7 +125,7 @@ def check():
                     raise ValueError(f"Payload mismatch on {last} at {a}")
                 counts[record["status"]] += 1
         if (
-            sum(counts[k] for k in ("draft", "checked", "needs review"))
+            sum(counts[k] for k in ("draft", "anchored", "checked", "needs review"))
             != c.execute("SELECT count(*) FROM arguments").fetchone()[0]
         ):
             raise ValueError("A claim has no corresponding payload.")

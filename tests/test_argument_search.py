@@ -82,6 +82,42 @@ class TestSearch(unittest.TestCase):
             reader.search(self.c, self.parser.parse_args(["arguments", *args]))
         return buf.getvalue()
 
+    def test_anchored_items_remain_distinct_from_second_readings(self):
+        item = doc()
+        item["arguments"] = item["arguments"][1:]
+        meta = {
+            "id": SID,
+            "lo": 0,
+            "hi": 14,
+            "duration": 14,
+            "priority": 2,
+            "flags": [],
+            "kind": "clip",
+        }
+        self.assertNotEqual(int(SID[:8], 16) % 25, 0)
+        run.record(self.c, meta, ("reader", item, {}, CUES, False))
+        self.assertEqual(self.c.execute("SELECT stage FROM jobs").fetchone()[0], "indexed")
+        self.assertIn("rebuttal", self.query("--status", "anchored"))
+        self.assertIn("No matches", self.query("--status", "checked"))
+        item["arguments"][0]["anchor"] = "an invented and unmatched locator"
+        run.record(self.c, meta, ("reader", item, {}, CUES, False))
+        self.assertEqual(self.c.execute("SELECT stage FROM jobs").fetchone()[0], "extracted")
+        self.assertIn("No matches", self.query("--status", "anchored"))
+
+    def test_routing_requests_independent_read_for_multiple_voices(self):
+        meta = {
+            "id": SID,
+            "lo": 0,
+            "hi": 14,
+            "duration": 14,
+            "priority": 2,
+            "flags": [],
+            "kind": "clip",
+        }
+        run.record(self.c, meta, ("reader", doc(), {}, CUES, False))
+        self.assertEqual(self.c.execute("SELECT stage FROM jobs").fetchone()[0], "extracted")
+        self.assertIn("Other presenter", self.query("--status", "draft"))
+
     def test_speaker_and_recording_are_separate(self):
         self.assertIn("Other presenter", self.query("--preacher", "Main", "--kind", "objection"))
         self.assertNotIn("Other presenter", self.query("--speaker", "Main"))

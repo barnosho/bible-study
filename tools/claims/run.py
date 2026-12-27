@@ -16,7 +16,7 @@ import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
-from tools.claims import model, quality
+from tools.claims import engine, model, quality
 from tools.claims.store import (
     DIR,
     Evidence,
@@ -41,9 +41,10 @@ def snapshot(c):
     return dict(c.execute("SELECT stage,count(*) FROM jobs GROUP BY stage").fetchall())
 
 
-def publish(c, active, state, detail=""):
+def publish(c, active, state, detail="", target=None):
     summary = {
         "pid": os.getpid(),
+        "target": target,
         "state": state,
         "updated": stamp(),
         "epoch": time.time(),
@@ -134,23 +135,7 @@ def run_one(row):
     nearby = quality.near_edges(c, sid, lo, hi)
     c.close()
     data = json.loads(reader[0])
-    result = review_once(row, lines, data, nearby)
-    _, payload, usage, _, uncertain = result
-    if not payload["audit"].get("label_findings") and (
-        uncertain or validate(payload, row, lo, hi, lines)[1]
-    ):
-        # A second audit can repair bad evidence locators or isolate a truncated ending.
-        # It must resolve the issue on the original evidence. Both audits are retained.
-        again = {k: v for k, v in payload.items() if k != "audit"}
-        again["previous_concern"] = payload["audit"]["assessment"]
-        try:
-            revised = review_once(row, lines, again, nearby)
-        except (ValueError, TypeError, KeyError):
-            return result
-        revised[1]["audit"]["prior_review"] = payload
-        revised[2]["prior_usage"] = usage
-        return revised
-    return result
+    return review_once(row, lines, data, nearby)
 
 
 def review_once(row, lines, data, nearby):
@@ -197,7 +182,10 @@ def review_once(row, lines, data, nearby):
 def choose(c, busy, review, offset):
     held = {s[0] for s in busy}
     if RESERVE.exists():
-        held.update(k for k, t in json.loads(RESERVE.read_text()).items() if t > time.time())
+        try:
+            held.update(k for k, t in json.loads(RESERVE.read_text()).items() if t > time.time())
+        except (ValueError, TypeError, AttributeError, OSError) as exc:
+            raise ValueError("Check manual reservations.") from exc
     args = list(held)
     clause = " AND j.sid NOT IN (" + ",".join(["?"] * len(args)) + ")" if args else ""
     where = "AND s.duration<400" if offset % 7 == 4 else ""
@@ -228,6 +216,39 @@ def choose(c, busy, review, offset):
     return None
 
 
+def needs_audit(row, data, valid, issues, lines):
+    # All arguments must first pass local validation. Audit high-risk sections and a stable sample.
+    if issues or not valid or row.get("flags") or row.get("kind") in ("discussion", "event"):
+        return True
+    if row.get("preacher") in ("Unconfirmed speaker", "Multiple speakers"):
+        return True
+    if any(x[3]["speaker"] and x[3]["speaker"] != row.get("preacher") for x in valid):
+        return True
+    if re.search(
+        r"wrong (?:title|speaker)|mislabel|mismatch|misattribut|unidentified speaker|different (?:preacher|speaker)|contradicts the title|speaker is unclear|uncertain (?:attribution|speaker)|multiple speakers|attribution is uncertain",
+        data["scope"],
+        re.I,
+    ):
+        return True
+    if any(
+        re.search(
+            r"unclear who|speaker (?:change|unclear)|ambiguous voice|cannot determine|negation|uncertain whether",
+            x[3]["caution"],
+            re.I,
+        )
+        for x in valid
+    ):
+        return True
+    if (
+        len(valid) <= 2
+        and sum(len(t.split()) for a, b, t in lines if row["lo"] <= a < row["hi"]) > 750
+    ):
+        return True
+    if row.get("priority", 2) < 2 or (int(row["id"][:8], 16) + row["lo"] // 1500) % 25 == 0:
+        return True
+    return False
+
+
 def record(c, row, outcome):
     phase, data, usage, lines, uncertain = outcome
     sid = row["id"]
@@ -243,10 +264,23 @@ def record(c, row, outcome):
         return
     valid, issues = validate(data, row, lo, hi, lines)
     if phase == "reader":
-        # The auditor sees the original submission, including every validation error.
-        _, issues = store_result(c, sid, lo, phase, data, usage, lines, hold=bool(issues))
-
+        audit = needs_audit(row, data, valid, issues, lines)
+        if not audit and quality.collisions(c, sid, lo, hi, valid):
+            audit = True
+        store_result(c, sid, lo, phase, data, usage, lines, hold=bool(issues), indexed=not audit)
         return
+    findings = data["audit"].get("label_findings", [])
+    if (
+        findings
+        and row.get("kind") == "recording"
+        and all(
+            f["field"] == "kind"
+            and f["proposed"].lower() in ("sermon", "recording", "sermon recording", "full sermon")
+            for f in findings
+        )
+    ):
+        data["audit"]["resolved"] = data["audit"].pop("label_findings")
+        uncertain = data["audit"]["uncertain"]
     hold = bool(issues) or uncertain
     if not valid and len(" ".join(t for a, b, t in lines if lo <= a < hi).split()) > 550:
         hold = True
@@ -281,14 +315,46 @@ def fail(c, row, kind, note):
         event(c, row["id"], row["lo"], kind, note[:500])
 
 
+def pressure(pid):
+    """Bound the load on this Mac, including the shared worker's resident memory."""
+    try:
+        stats = subprocess.run(
+            ["ps", "-p", str(pid), "-o", "rss="],
+            capture_output=True,
+            timeout=3,
+            text=True,
+            check=True,
+        )
+        resident = int(stats.stdout.strip()) // 1024
+        if sys.platform == "darwin":
+            state = subprocess.run(
+                ["sysctl", "-n", "kern.memorystatus_vm_pressure_level"],
+                capture_output=True,
+                text=True,
+                timeout=3,
+                check=True,
+            )
+            if int(state.stdout.strip()) != 1:
+                return True, resident
+        return resident > 3800, resident
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return True, 0
+
+
 def monitor(c, workers, limit):
     pool = ThreadPoolExecutor(workers)
     active = {}
     count = 0
+    target = min(workers, 12)
+    ceiling = workers
     pause = ""
     until = 0
-    next_report = 0
     errors = 0
+    next_report = next_check = next_pressure = 0
+    successes = 0
+    last_raise = 0
+    gap = 0
+    retiring = False
 
     def draining(*_):
         nonlocal pause
@@ -296,83 +362,176 @@ def monitor(c, workers, limit):
 
     signal.signal(signal.SIGTERM, draining)
     signal.signal(signal.SIGINT, draining)
-    if STOP.exists():
-        STOP.unlink()
+    STOP.unlink(missing_ok=True)
     while True:
+        now = time.time()
         if STOP.exists():
             draining()
         if shutil.disk_usage(DIR).free < 4 * 1024**3:
             pause = "Low disk space. Resume once space is available."
         if limit and count >= limit:
             pause = "Requested batch size reached."
-        if not pause and time.time() >= until:
-            while len(active) < workers and (not limit or count < limit):
-                task = choose(
-                    c, [(r["id"], r["lo"]) for r in active.values()], count % 2 == 0, count
-                )
-                if not task:
-                    break
-                key = (task["id"], task["lo"])
-                phase = "audit" if task["stage"] == "extracted" else "read"
-                with c:
-                    event(c, *key, "start", phase)
-                print(stamp(), phase, *key, flush=True)
-                active[pool.submit(run_one, task)] = task
-                count += 1
-        pending = c.execute(
-            "SELECT count(*) FROM jobs WHERE stage IN ('queued','extracted')"
-        ).fetchone()[0]
-        if not active and (not pending or pause):
-            break
-        names = [
-            {"id": r["id"], "lo": r["lo"], "hi": r["hi"], "phase": r["stage"]}
-            for r in active.values()
-        ]
-        publish(
-            c,
-            names,
-            "draining" if pause else "cooldown" if until > time.time() else "running",
+        if not active and (
             pause
-            or (
-                time.strftime("Retry after %H:%M UTC", time.gmtime(until))
-                if until > time.time()
-                else ""
-            ),
-        )
-        if time.time() > next_report:
+            or not c.execute(
+                "SELECT 1 FROM jobs WHERE stage IN ('queued','extracted') LIMIT 1"
+            ).fetchone()
+        ):
+            break
+        if not active and retiring:
+            if model.SHARED:
+                model.SHARED.close()
+            model.SHARED = None
+            retiring = False
+        if not pause and now >= until and not retiring:
+            try:
+                if not model.SHARED:
+                    model.SHARED = engine.Engine()
+                    next_check = now + 120
+                    last_raise = now
+                    target = min(12, ceiling)
+                    successes = 0
+                if model.SHARED.closed:
+                    raise model.WorkerError("restart", "Shared process ended.")
+                if model.SHARED.blocked:
+                    raise model.WorkerError("quota", "Ordinary usage limit reached.")
+                if now >= next_check:
+                    model.SHARED.check()
+                    next_check = now + 120
+                if now >= next_pressure:
+                    stressed, rss = pressure(model.SHARED.proc.pid)
+                    print(
+                        stamp(),
+                        "capacity",
+                        target,
+                        "active",
+                        len(active),
+                        "resident MB",
+                        rss,
+                        "usage percent",
+                        model.SHARED.used,
+                        flush=True,
+                    )
+                    next_pressure = now + 15
+                    if stressed:
+                        target = max(1, target // 2)
+                        ceiling = min(ceiling, max(8, target))
+                        successes = 0
+                        last_raise = now
+                        until = now + 20
+                        if rss > 3800:
+                            retiring = True
+                    elif (
+                        now - last_raise >= 35
+                        and successes >= max(4, target // 5)
+                        and target < ceiling
+                    ):
+                        target = min(ceiling, target + min(target, 32))
+                        last_raise = now
+                        successes = 0
+                        print(stamp(), "target increased to", target, flush=True)
+                # Spread launches across time. Start no more than three jobs per second.
+                if now >= until and now >= gap and len(active) < target and not retiring:
+                    task = choose(
+                        c, [(r["id"], r["lo"]) for r in active.values()], count % 3 == 0, count
+                    )
+                    if task:
+                        phase = "audit" if task["stage"] == "extracted" else "read"
+                        with c:
+                            event(c, task["id"], task["lo"], "start", phase)
+                        print(stamp(), phase, task["id"], task["lo"], flush=True)
+                        active[pool.submit(run_one, task)] = task
+                        count += 1
+                        gap = now + 0.36
+                    else:
+                        gap = now + 4
+            except model.WorkerError as exc:
+                if exc.status == "paused":
+                    pause = str(exc)
+                else:
+                    until = max(until, now + (3600 if exc.status == "quota" else 60))
+                    retiring = True
+                print(stamp(), exc.status, str(exc), flush=True)
+            except (OSError, sqlite3.Error, RuntimeError, ValueError) as exc:
+                pause = "Dispatch stopped. " + str(exc)[:155]
+        if now >= next_report or now >= getattr(monitor, "beat", 0):
+            names = [
+                dict(id=r["id"], lo=r["lo"], hi=r["hi"], phase=r["stage"]) for r in active.values()
+            ]
+            state = "draining" if pause else "cooldown" if now < until else "running"
+            publish(
+                c,
+                names,
+                state,
+                pause
+                or (
+                    time.strftime("Retry after %H:%M UTC", time.gmtime(until))
+                    if now < until
+                    else ""
+                ),
+                target,
+            )
+            monitor.beat = now + 5
+        if now >= next_report:
             try:
                 from tools.claims.reader import report
 
                 report(c)
-            except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, ImportError) as e:
-                print("Report generation error", type(e).__name__, str(e)[:100], flush=True)
-            next_report = time.time() + 180
+            except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, ImportError) as exc:
+                print("Report generation error", str(exc)[:125], flush=True)
+            next_report = now + 180
+        timeout = (
+            min(5, max(0.05, gap - time.time()))
+            if not pause and time.time() >= until and len(active) < target and not retiring
+            else 4
+        )
         if not active:
-            time.sleep(10)
+            time.sleep(timeout)
             continue
-        done, _ = wait(active, timeout=10, return_when=FIRST_COMPLETED)
+        done, _ = wait(active, timeout=timeout, return_when=FIRST_COMPLETED)
         for f in done:
             r = active.pop(f)
             try:
                 outcome = f.result()
+                if (
+                    c.execute("SELECT revision FROM sources WHERE id=?", (r["id"],)).fetchone()[0]
+                    != r["revision"]
+                ):
+                    raise model.WorkerError("paused", "Source revision changed before commit.")
                 record(c, r, outcome)
                 errors = 0
+                successes += 1
                 print(
                     stamp(), r["id"], r["lo"], outcome[0], len(outcome[1]["arguments"]), flush=True
                 )
-            except model.WorkerError as e:
-                fail(c, r, e.status, str(e))
-                errors += 1
-                if e.status == "paused":
-                    pause = str(e)
-                if e.status == "quota":
-                    until = time.time() + 3600
-                if e.status == "retry" and errors >= workers * 2:
-                    until = time.time() + 600
-                print(stamp(), e.status, str(e), flush=True)
-            except (OSError, sqlite3.Error) as e:
-                pause = f"Local storage or file error at {r['id']}. Check the source and available disk space before resuming."
-                print(stamp(), pause, str(e)[:200], flush=True)
+            except model.WorkerError as exc:
+                kind = exc.status
+                fail(c, r, kind, str(exc))
+                if kind == "paused":
+                    pause = str(exc)
+                if kind == "quota":
+                    until = max(until, time.time() + 3600)
+                    retiring = True
+                if kind in ("throttle", "restart"):
+                    if kind == "restart":
+                        retiring = True
+                    if until <= time.time():
+                        target = max(1, target // 2)
+                        ceiling = min(ceiling, max(4, target))
+                        last_raise = time.time()
+                        successes = 0
+                    until = max(until, time.time() + 60)
+                if kind == "retry":
+                    errors += 1
+                    if errors >= 4:
+                        until = max(until, time.time() + 240)
+                        retiring = True
+                print(stamp(), kind, str(exc), flush=True)
+            except (OSError, sqlite3.Error, SystemExit) as exc:
+                pause = (
+                    f"Local storage or source error at {r['id']}. Check the index and disk space."
+                )
+                print(stamp(), pause, str(exc)[:200], flush=True)
             except (
                 KeyError,
                 ValueError,
@@ -380,20 +539,20 @@ def monitor(c, workers, limit):
                 IndexError,
                 AttributeError,
                 OverflowError,
-            ) as e:
-                fail(c, r, "retry", type(e).__name__ + ": " + str(e)[:220])
+            ) as exc:
+                fail(c, r, "retry", type(exc).__name__ + ": " + str(exc)[:220])
                 errors += 1
-                print(stamp(), r["id"], str(e)[:220], flush=True)
-                if errors >= workers * 3:
+                print(stamp(), r["id"], str(exc)[:220], flush=True)
+                if errors >= 5:
                     pause = "Repeated validation errors. Review events before resuming."
     pool.shutdown()
-    publish(c, [], "paused" if pause else "queue drained", pause)
-    try:
-        from tools.claims.reader import report
+    if model.SHARED:
+        model.SHARED.close()
+    model.SHARED = None
+    publish(c, [], "paused" if pause else "queue drained", pause, 0)
+    from tools.claims.reader import report
 
-        report(c)
-    except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, ImportError) as e:
-        print("Report generation error", type(e).__name__, str(e)[:100], flush=True)
+    report(c)
 
 
 def main():
@@ -402,7 +561,14 @@ def main():
         "action", choices=["plan", "background", "start", "pause", "import", "retry"]
     )
     parser.add_argument("files", nargs="*")
-    parser.add_argument("--workers", type=int, choices=range(1, 5), default=4)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        choices=range(1, 257),
+        default=192,
+        metavar="1-256",
+        help="Upper bound. The queue ramps gradually.",
+    )
     parser.add_argument("--limit", type=int)
     args = parser.parse_args()
     DIR.mkdir(exist_ok=True)

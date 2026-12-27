@@ -314,7 +314,7 @@ def validate(data, row, lo, hi, lines):
     return rows, issues
 
 
-def store_result(c, sid, lo, phase, data, usage, lines, hold=False, outer=False):
+def store_result(c, sid, lo, phase, data, usage, lines, hold=False, outer=False, indexed=False):
     row = c.execute("SELECT * FROM sources WHERE id=?", (sid,)).fetchone()
     job = c.execute("SELECT * FROM jobs WHERE sid=? AND lo=?", (sid, lo)).fetchone()
     hi = job["hi"]
@@ -325,6 +325,11 @@ def store_result(c, sid, lo, phase, data, usage, lines, hold=False, outer=False)
     status = (
         "needs review" if state == "held" or issues else "checked" if phase == "review" else "draft"
     )
+    if indexed:
+        if phase != "reader" or issues or hold or not validated:
+            raise ValueError("Only validated, nonempty readings can be indexed directly.")
+        state = "indexed"
+        status = "anchored"
     with nullcontext(c) if outer else c:
         c.execute(
             "INSERT OR REPLACE INTO results VALUES(?,?,?,?,?,?,?,?)",

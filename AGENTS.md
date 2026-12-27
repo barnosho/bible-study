@@ -16,7 +16,7 @@ Run the following tools from the project root. Do the searches yourself. The use
 
 - Locate a study in [doctrine/README.md](doctrine/README.md) or [TOPICS.md](TOPICS.md). Use `python3 bible.py topics "faith and works"` for leads. Related passages are starting points.
 - Read the text with `python3 bible.py read "James 2:14-26"` and `python3 bible.py read "Romans 4"`. Use `python3 bible.py find "not before God" --phrase` for KJV wording.
-- Consult the [argument index](arguments/README.md) and check `python3 bible.py argument-status`. Search `python3 bible.py arguments --reference "Romans 4:2" --status checked` and `python3 bible.py arguments --subject "Faith and works"`. Follow `python3 bible.py dossier ID` for the whole argument. Distinguish the speaker from a quoted opponent. Check the original captions and local KJV even when an entry is checked. A draft, a held section or `python3 bible.py leads "faith works"` is a lead only. Incomplete coverage makes a negative result inconclusive.
+- Consult the [argument index](arguments/README.md) and check `python3 bible.py argument-status`. Search `python3 bible.py arguments --reference "Romans 4:2"` and `python3 bible.py arguments --subject "Faith and works"` across statuses. Use `--status checked` to narrow to independently reviewed entries. Follow `python3 bible.py dossier ID` for the recording’s notes. Always check the actual captions and local KJV before attribution, even for checked entries. Distinguish the speaker from a quoted opponent. Drafts, held sections and `python3 bible.py leads "faith works"` supply leads only. Incomplete coverage makes a negative result inconclusive.
 - Search beyond titles. Use `python3 bible.py verse "Romans 4:2" --full --diverse`, `python3 bible.py search "justified by works" --phrase --full` and `python3 bible.py related "Can a believer lose eternal life?"`. Vary words and references. Use `--preacher Mejia` or `--id ID` to narrow down. Use distinct complete recordings when comparing speakers. Check [shared wording](arguments/OVERLAP.md) before treating two recordings as independent support.
 - Before saying a pastor teaches something, read the relevant captions with `python3 bible.py context 0f8a90460872824a 14:55 18:02` or `python3 bible.py context ID 17:16`. Extend the window until you can distinguish the objection from the answer. Follow `python3 bible.py outline ID` to find surrounding reasoning. Seek corroboration when captions garble a key word. Never quote a caption as Scripture.
 - Give exact KJV references. For material sermon claims, provide the speaker, title, checked timestamp and a link to the source recording at that point or its VTT. A search hit points to a roughly 70-second section. Use the actual cue time when citing. A direct Bible reading needs no invented sermon citation.
@@ -24,7 +24,11 @@ Run the following tools from the project root. Do the searches yourself. The use
 
 ## Extraction priorities
 
-Work in goal-oriented passes. Prioritize new sermon coverage and distinct arguments. Revisit material when an error would change the doctrine, reasoning, speaker, passage, objection or ability to locate the evidence. Leave harmless presentation differences alone. Keep this run to existing captions and list any gaps.
+Read every distinct usable text in the existing captions and list gaps. Prioritize new sermon coverage and distinct arguments. Revisit errors that affect doctrine, reasoning, speaker, passage, objections or evidence location. Leave harmless presentation differences alone.
+
+An `anchored` entry (section stage `indexed`) passed automated checks for timestamps, a matching caption phrase and valid KJV ranges. Give higher-risk sections and a sample of other sections an independent second reading. Entries that pass are `checked`. A `draft` awaits that reading. Unresolved issues are marked `needs review`.
+
+To resume unfinished work, use `python3 -m tools.claims.run background`. The runner shares a local Codex app-server over stdio, uses separate temporary threads with tools disabled and increases concurrency within service and memory limits. Use the existing sign-in only. Do not schedule recurring tasks or fall back to a paid API.
 
 ## What to remember
 

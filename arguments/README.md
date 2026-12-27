@@ -28,7 +28,16 @@ Every entry identifies a recording, time span, matching cue, speaker or reported
 | Rebuttal | An answer to a challenge |
 | Qualification | A restriction, condition or distinction that limits a claim |
 
-**Checked** means the section passed another model reading, time and text checks and KJV reference validation. This is a check of attribution and evidence. It does not settle whether an interpretation follows from Scripture or guarantee that every argument was recovered. **Draft** means the second reading is pending. **Needs review** marks unresolved uncertainty or validation problems. [Held sections](../library/arguments/held.tsv) include the reason for a hold. Raw submissions remain available in the private database when some proposed entries fail validation.
+Every distinct usable caption text gets a first reading. Higher-risk sections and a sample of other sections receive an independent second reading. The status shows how far each argument has been checked.
+
+| Status | Meaning |
+|---|---|
+| Anchored | Automated checks verified the time span, matching caption words and validity of any KJV reference ranges. The section appears as `indexed` in the queue. |
+| Checked | The entry also passed an independent second model reading. |
+| Draft | The second reading is pending. |
+| Needs review | A validation or interpretation issue remains. See [held sections](../library/arguments/held.tsv) for details. |
+
+**Always read the surrounding captions and cited KJV text before attributing a teaching.** A matching phrase locates the discussion. A valid reference locates a passage. Neither establishes that the paraphrase captures the speaker’s meaning or that the passage supports it. Even a checked section can omit an argument.
 
 An archive label identifies the recording. A voice can be a guest, a critic in an embedded clip or a person the preacher quotes. For instance, [Anderson introduces a response at 00:03](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/DEBUNKED_Errors_King_James_Bible.mp4#t=3). The original title belongs to the video he answers. [Corrections](../curation/DECISIONS.md) preserve the source labels. New [label findings](../library/arguments/label-findings.tsv) are held for comparison with the recording before adoption.
 
@@ -55,20 +64,22 @@ python3 bible.py leads "faith works" --relation challenge -n 4
 
 All distinct usable caption texts in this snapshot enter the reading queue, including clips and guest material. A recording's presence does not establish a pastor's affiliation. The [shared-wording audit](OVERLAP.md) flags texts with substantial overlap. Always check for a common source before treating two records as corroboration. An exact text copy points to the indexed original and counts once. Timestamps on a copy can differ. The [gap audit](GAPS.md) lists possible alternate copies separately. No audio was downloaded or transcribed for this run.
 
-Each section owns the arguments starting in its time range. Sections last about 25 minutes and have up to 100 seconds of adjacent context on either side. The reviewer compares the draft with the cues and available KJV excerpts and can add missed arguments, remove errors or request review. The current reviewer also sees possible missed reasoning cues and available neighboring entries. Word locators match 4–10 consecutive words after normalizing punctuation and case. A reference must resolve within the local KJV. Broad references and very long passages may lack a full excerpt. Always read the cited text before drawing a conclusion.
+Each argument belongs to the section where it starts. Sections last about 25 minutes with adjacent context. A locator matches 4–10 consecutive caption words after normalizing punctuation and case. For selected sections the reviewer compares the draft with the cues and available KJV excerpts and can add missed arguments, correct errors or flag uncertainty. Broad references and long passages may lack a full excerpt.
 
 `library/arguments/arguments.sqlite3` holds the recording catalog, queue, reader and review payloads, active arguments and full-text index. `evidence.sqlite3` holds raw search leads and cue coverage. The databases are outside Git. Keep a private backup of the whole library, including the captions. Pause and let active work finish before copying the folder. The notes here and the extraction code are in local Git.
 
 ## Continue the finite run
 
-The four workers use the existing ChatGPT sign-in in Codex. The Mac stores the results. Each model call sends a public caption section, recording labels and task instructions to Codex. The reviewer also receives draft notes and KJV excerpts. Searches are local. Model calls consume account usage and require a network connection. No account switching, separate API key, audio processing or recurring startup task is configured.
+The run uses existing captions only. It shares a local `codex app-server` over standard input and output (stdio). Each reading runs in a separate temporary thread with tools disabled. The runner increases concurrency as service capacity and available memory allow.
+
+Searches and saved results stay on the Mac. Model calls send caption sections, labels and instructions to Codex. Review calls also include drafts and KJV excerpts. They require a network connection and use the existing ChatGPT sign-in and account usage. There is no paid API fallback or scheduled task.
 
 The process saves each completed section. It can wait through usage limits, pause for sign-in or low disk space, or stop when the Mac restarts. Sleep delays progress. Reopen the progress page to see a fresh snapshot, or check `argument-status` for current activity. A stale snapshot by itself does not prove a worker is alive. Run these commands from the Bible folder as needed.
 
 | Task | Command |
 |---|---|
 | Let active sections finish and pause | `python3 -m tools.claims.run pause` |
-| Resume the unfinished queue in the background | `python3 -m tools.claims.run background --workers 4` |
+| Resume the unfinished queue in the background | `python3 -m tools.claims.run background` |
 | Refresh the local report immediately | `python3 bible.py argument-report` |
 | Verify saved entries against captions and payloads | `python3 -m tools.claims.quality` |
 | Validate the missing-text audit offline | `python3 tools/gaps.py` |
