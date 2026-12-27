@@ -37,3 +37,9 @@ Matthew 27:3–5 says Judas “repented himself.” His confession identifies th
 John 12:39–40 specifies what hardening prevented in those hearers. They could no longer believe and be converted. Hebrews 6:6 says it is impossible “to renew them again unto repentance.” I understand the scope from verse 1, which pairs “repentance from dead works” with “faith toward God.” Neither passage says a person loses the ability to regret a particular act. Matthew 27:3–4 shows Judas could still recognize innocent blood. It does not date his hardening.
 
 [Pastor Steven Anderson, Wolves In Sheeps Clothing, 25:37–26:08](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/Wolves_In_Sheeps_Clothing.mp4#t=1537) describes Judas feeling bad and returning the money after Satan entered him. The comparison with Hebrews 6 is my inference.
+
+### Could Judas feel guilt if he was “past feeling”?
+
+Ephesians 4:17–19 connects moral insensitivity with giving oneself over to uncleanness. [Pastor Bruce Mejia, Being Past Feeling, 54:23–54:38](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Mejia/Being_Past_Feeling.mp4#t=3263) applies this to Judas and greed. He does not explain the later remorse there. [Pastor Steven Anderson, 1 Timothy 4, 24:40–25:05](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/1_Timothy_4_2023.mp4#t=1480) describes people past feeling as having no more conscience. Taken absolutely, that wording is difficult to reconcile with his observation above that Judas felt bad.
+
+My reading distinguishes the restraint of conscience before the betrayal from remorse once Judas saw Jesus condemned. Matthew 27:3–4 records both the occasion and a specifically moral confession. Reducing his distress to fear of punishment goes beyond the text. How much moral sensitivity remained is open.
