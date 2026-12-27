@@ -345,7 +345,7 @@ def monitor(c, workers, limit):
     pool = ThreadPoolExecutor(workers)
     active = {}
     count = 0
-    target = min(workers, 12)
+    target = min(workers, 48)
     ceiling = workers
     pause = ""
     until = 0
@@ -389,7 +389,7 @@ def monitor(c, workers, limit):
                     model.SHARED = engine.Engine()
                     next_check = now + 120
                     last_raise = now
-                    target = min(12, ceiling)
+                    target = min(48, ceiling)
                     successes = 0
                 if model.SHARED.closed:
                     raise model.WorkerError("restart", "Shared process ended.")
@@ -422,15 +422,15 @@ def monitor(c, workers, limit):
                         if rss > 3800:
                             retiring = True
                     elif (
-                        now - last_raise >= 35
-                        and successes >= max(4, target // 5)
+                        now - last_raise >= 15
+                        and successes >= max(4, target // 10)
                         and target < ceiling
                     ):
-                        target = min(ceiling, target + min(target, 32))
+                        target = min(ceiling, target + min(target, 64))
                         last_raise = now
                         successes = 0
                         print(stamp(), "target increased to", target, flush=True)
-                # Spread launches across time. Start no more than three jobs per second.
+                # Spread launches across time even when many sections finish together.
                 if now >= until and now >= gap and len(active) < target and not retiring:
                     task = choose(
                         c, [(r["id"], r["lo"]) for r in active.values()], count % 3 == 0, count
@@ -442,7 +442,7 @@ def monitor(c, workers, limit):
                         print(stamp(), phase, task["id"], task["lo"], flush=True)
                         active[pool.submit(run_one, task)] = task
                         count += 1
-                        gap = now + 0.36
+                        gap = now + 0.125
                     else:
                         gap = now + 4
             except model.WorkerError as exc:
@@ -565,7 +565,7 @@ def main():
         "--workers",
         type=int,
         choices=range(1, 257),
-        default=192,
+        default=256,
         metavar="1-256",
         help="Upper bound. The queue ramps gradually.",
     )
