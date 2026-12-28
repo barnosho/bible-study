@@ -13,6 +13,10 @@
 
 **Could the elect be a different group?** Compare Romans 8:32–35. Paul calls those whom God justifies “God’s elect” and asks whether tribulation can separate them from Christ's love. The word can refer to believers. The case for one gathering rests on the cluster of details above. Paul also speaks of the Lord's coming and “our gathering together unto him” in the same appeal in 2 Thessalonians 2:1–4.
 
+## Can the catching up happen before his coming?
+
+Paul places it at his coming. Those caught up “remain unto the coming of the Lord” (1 Thessalonians 4:15–17), and Christ’s own are raised “at his coming” (1 Corinthians 15:23). 2 Thessalonians 2:1–3 names “the coming of our Lord Jesus Christ” and “our gathering together unto him”, then says that day comes after a falling away and the revealing of the man of sin. The pre-tribulation reply divides the coming into two stages, so ask for the verse that does. This is a study synthesis.
+
 ## Doesn't God promise to spare believers from wrath?
 
 Yes. In 1 Thessalonians 5:9 Paul says, “For God hath not appointed us to wrath”. Yet in 1 Thessalonians 3:3–4 he reminds the same church that he had warned them to expect tribulation. Their sufferings had already begun. Those verses establish that deliverance from wrath can coexist with persecution. The timing of the final gathering comes from comparing the passages above.
