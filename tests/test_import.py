@@ -117,6 +117,29 @@ class Import(unittest.TestCase):
                     self.assertEqual(gzip.decompress(path.read_bytes()), body)
                     self.assertFalse(json.loads((self.root / "progress.json").read_text())["failures"])
 
+    def test_interrupted_cache_scan_rechecks_failed_crc_on_resume(self):
+        body = b"00:00.000 --> 00:01.000\nThis is the original usable caption text.\n"
+        rows = [dict(row, size=len(body)) for row in (self.record, recording("Second"))]
+        damaged = bytearray(gzip.compress(body))
+        damaged[-8] ^= 1
+        cached = sync.cached
+
+        def interrupt_second(row, revisions, verify=False):
+            if row is rows[1]:
+                raise KeyboardInterrupt
+            return cached(row, revisions, verify)
+
+        with patch.object(sync, "LIB", self.root):
+            sync.atomic(sync.dest(rows[0]), damaged)
+            sync.atomic(sync.dest(rows[1]), gzip.compress(body))
+            with patch.object(sync, "cached", interrupt_second), self.assertRaises(KeyboardInterrupt):
+                sync.download(rows, workers=1, verify=True)
+            with patch.object(sync, "fetch", return_value=body) as fetch:
+                sync.download(rows, workers=1)
+                fetch.assert_called_once_with(rows[0]["vtt_url"])
+            self.assertEqual(gzip.decompress(sync.dest(rows[0]).read_bytes()), body)
+            self.assertFalse(json.loads((self.root / "progress.json").read_text())["pending_verification"])
+
     def test_revision_appearing_after_undated_caption_forces_refresh(self):
         body = b"00:00.000 --> 00:01.000\nThis is the original usable caption text.\n"
         row = dict(self.record, size=len(body), modified="new")

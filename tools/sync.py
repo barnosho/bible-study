@@ -678,23 +678,9 @@ def download(records, workers=4, verify=False):
         except (ValueError, KeyError, TypeError):
             verify = True
     pending = []
-    pending_verification = set()
-    for row in eligible:
-        check = verify or row["id"] in recheck
-        if cached(row, revisions, check):
-            revisions[row["id"]] = row["modified"]
-        else:
-            pending.append(row)
-            if check:
-                pending_verification.add(row["id"])
-    local = len(eligible) - len(pending)
-    total = counter = checked = 0
+    pending_verification = {r["id"] for r in eligible if verify or r["id"] in recheck}
+    local = total = counter = checked = 0
     failures = {}
-    print(
-        f"{len(eligible)} eligible. Downloading {len(pending)} and checking "
-        f"{len(candidates)} supplementary links. PID {os.getpid()}",
-        flush=True,
-    )
 
     def report(finished=False):
         status = dict(
@@ -715,6 +701,21 @@ def download(records, workers=4, verify=False):
             flush=True,
         )
 
+    if verify:
+        # An interruption during the scan must also resume with full CRC checks.
+        report()
+    for row in eligible:
+        if cached(row, revisions, row["id"] in pending_verification):
+            revisions[row["id"]] = row["modified"]
+            pending_verification.discard(row["id"])
+            local += 1
+        else:
+            pending.append(row)
+    print(
+        f"{len(eligible)} eligible. Downloading {len(pending)} and checking "
+        f"{len(candidates)} supplementary links. PID {os.getpid()}",
+        flush=True,
+    )
     report()
     try:
         with ThreadPoolExecutor(workers) as pool:
