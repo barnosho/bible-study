@@ -179,6 +179,18 @@ def review_once(row, lines, data, nearby):
     return ("review", data, usage, lines, audit["uncertain"] or bool(findings))
 
 
+def pending(c):
+    """Include delayed and reserved work, but only first readings that choose can dispatch."""
+    return c.execute(
+        """SELECT 1 FROM jobs j JOIN sources s ON s.id=j.sid
+           WHERE j.stage='extracted' OR (j.stage='queued' AND (
+               NOT EXISTS (SELECT 1 FROM focus)
+               OR EXISTS (SELECT 1 FROM focus f
+                          WHERE f.sid=j.sid AND f.lo=j.lo AND f.revision=s.revision)
+           )) LIMIT 1"""
+    ).fetchone() is not None
+
+
 def choose(c, busy, review, offset):
     held = {s[0] for s in busy}
     if RESERVE.exists():
@@ -405,12 +417,7 @@ def monitor(c, workers, limit):
             pause = "Low disk space. Resume once space is available."
         if limit and count >= limit:
             pause = "Requested batch size reached."
-        if not active and (
-            pause
-            or not c.execute(
-                "SELECT 1 FROM jobs WHERE stage IN ('queued','extracted') LIMIT 1"
-            ).fetchone()
-        ):
+        if not active and (pause or not pending(c)):
             break
         if not active and retiring:
             if model.SHARED:
@@ -601,6 +608,17 @@ def monitor(c, workers, limit):
     report(c)
 
 
+def retry(c, recordings):
+    with c:
+        c.executemany(
+            """UPDATE jobs SET stage=CASE WHEN EXISTS(
+               SELECT 1 FROM results r WHERE r.sid=jobs.sid AND r.lo=jobs.lo AND r.phase='reader')
+               THEN 'extracted' ELSE 'queued' END,attempts=0,after=0
+               WHERE sid=? AND stage='held'""",
+            ((sid,) for sid in recordings),
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -676,14 +694,7 @@ def main():
             for file in args.files:
                 import_full(c, Path(file))
         if args.action == "retry":
-            with c:
-                for sid in args.files:
-                    c.execute(
-                        """UPDATE jobs SET stage=CASE WHEN EXISTS(
-                      SELECT 1 FROM results r WHERE r.sid=jobs.sid AND r.lo=jobs.lo AND r.phase='reader')
-                      THEN 'extracted' ELSE 'queued' END,attempts=0,after=0 WHERE sid=? AND stage='held'""",
-                        (sid,),
-                    )
+            retry(c, args.files)
         if args.action == "start":
             plan(c)
             monitor(c, args.workers, args.limit)

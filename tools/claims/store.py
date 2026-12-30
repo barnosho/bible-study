@@ -358,6 +358,8 @@ def store_result(c, sid, lo, phase, data, usage, lines, hold=False, outer=False,
                     "INSERT OR REPLACE INTO label_findings VALUES(?,?,?)",
                     (sid, lo, json.dumps(findings, ensure_ascii=False)),
                 )
+            else:
+                c.execute("DELETE FROM label_findings WHERE sid=? AND lo=?", (sid, lo))
         c.execute("DELETE FROM arguments WHERE sid=? AND lo=?", (sid, lo))
         c.executemany(
             """INSERT INTO arguments(sid,lo,start,stop,marker,topic,kind,claim,grounds,reasoning,refs,

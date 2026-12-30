@@ -15,7 +15,7 @@ if __package__ in ("", None):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tools import audit, core
-from tools.claims import model, run, store
+from tools.claims import model, quality, run, store
 
 SID = "a" * 16
 ROW = {
@@ -349,6 +349,31 @@ class TestAtomicImport(unittest.TestCase):
         docs = [json.loads(row[1]) for row in results]
         self.assertEqual(len(docs), 2)
         self.assertTrue(all(x["id"] == SID and len(x["arguments"]) == 1 for x in docs))
+
+    def test_review_retry_keeps_active_evidence_and_clears_resolved_findings(self):
+        self._import()
+        held = dict(
+            document(item(claim="Corrected during review.")),
+            audit={"uncertain": True, "label_findings": [{"field": "preacher"}]},
+        )
+        store.store_result(self.c, SID, 0, "review", held, {}, self.lines, hold=True)
+        run.retry(self.c, [SID])
+        self.assertEqual(run.snapshot(self.c), {"extracted": 2})
+        self.assertIsNotNone(self.c.execute("SELECT 1 FROM label_findings").fetchone())
+        # The integrity checker opens and closes its own read snapshot.
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        self.c.backup(db)
+        with (
+            patch.object(quality, "db", return_value=db),
+            patch.object(quality, "read_caption", return_value=self.lines),
+            patch("builtins.print"),
+        ):
+            quality.check()
+        clean = dict(document(item()), audit={"uncertain": False})
+        store.store_result(self.c, SID, 0, "review", clean, {}, self.lines)
+        self.assertIsNone(self.c.execute("SELECT 1 FROM label_findings").fetchone())
+        self.assertEqual(run.snapshot(self.c), {"done": 1, "extracted": 1})
 
     def test_late_write_failure_preserves_every_original_job(self):
         c = self.c

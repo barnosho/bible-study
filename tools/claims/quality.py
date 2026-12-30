@@ -81,8 +81,10 @@ def check():
         ).fetchone()
         if missing:
             raise ValueError(f"Missing index payload for {missing['sid']} at {missing['lo']}")
+        # A retry returns a held job to 'extracted'. Its last review remains
+        # the active evidence until a new review replaces it atomically.
         sql = """SELECT j.sid,j.lo,j.hi,j.stage,r.phase,r.payload FROM jobs j JOIN results r ON
-            r.sid=j.sid AND r.lo=j.lo AND r.phase=CASE WHEN j.stage IN ('done','held')
+            r.sid=j.sid AND r.lo=j.lo AND r.phase=CASE WHEN j.stage IN ('done','held','extracted')
             AND EXISTS (SELECT 1 FROM results v WHERE v.sid=j.sid AND v.lo=j.lo AND v.phase='review')
             THEN 'review' ELSE 'reader' END WHERE j.stage<>'gap' ORDER BY j.sid,j.lo"""
         last = None
