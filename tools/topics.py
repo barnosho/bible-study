@@ -41,6 +41,10 @@ def generate():
         for x in c.execute("""SELECT id,title,preacher,duration,folder,url,vtt_url FROM sermons
        WHERE local=1 AND excluded IS NULL AND duplicate_of IS NULL""")
     }
+    if not labels:
+        c.close()
+        print("No usable transcripts. Keeping the previous topic map and coverage reports.")
+        return
     books = book_names(c.execute("SELECT DISTINCT book_id,book FROM verses"))
     data = {}
     for t in topics():
@@ -92,7 +96,8 @@ def generate():
 def report(c, labels, data):
     from tools.audit import write_review
 
-    write_review(c)
+    if (LIB / "review.jsonl").is_file():
+        write_review(c)
 
     def one(sql):
         return c.execute(sql).fetchone()[0]

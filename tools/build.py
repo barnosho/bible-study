@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
 import sys
 import time
+import zlib
 
 from tools.core import (
     CAT,
@@ -48,13 +48,15 @@ def inventory(c):
         return
     with c:
         c.execute("UPDATE sermons SET excluded='absent from latest listing'")
-        c.executemany(
+        imported = c.executemany(
             """INSERT INTO sermons(id,title,preacher,folder,url,vtt_url,meta_url,excluded)
           VALUES(:id,:title,:preacher,:folder,:url,:vtt_url,:meta_url,:excluded)
           ON CONFLICT(id) DO UPDATE SET title=excluded.title, preacher=excluded.preacher, folder=excluded.folder,
           url=excluded.url,vtt_url=excluded.vtt_url,meta_url=excluded.meta_url,excluded=excluded.excluded""",
             catalog(),
         )
+        if not imported.rowcount:
+            raise ValueError("Empty catalog. The existing sermon index has been preserved.")
         # A reclassified or retired entry must also leave the full-text index.
         c.execute("""UPDATE sermons SET stamp=NULL WHERE duplicate_of IN
           (SELECT id FROM sermons WHERE excluded IS NOT NULL OR vtt_url IS NULL)""")
@@ -87,7 +89,7 @@ def index_one(c, matcher, sid, path, stamp):
             lines = read_caption(path)
             if not lines:
                 raise ValueError("No valid WebVTT cues")
-        except (ValueError, OSError, EOFError) as err:
+        except (ValueError, OSError, EOFError, zlib.error) as err:
             issue = str(err)
     # A content change can also invalidate an old duplicate's pointer.
     c.execute("UPDATE sermons SET stamp=NULL WHERE duplicate_of=?", (sid,))
@@ -110,6 +112,9 @@ def index_one(c, matcher, sid, path, stamp):
     )
     if duplicate or not lines:
         return
+    # A previously withheld caption can be queued again with the same mtime,
+    # for example when it returns to the catalog. Check the new passages too.
+    c.execute("DELETE FROM checked WHERE id=?", (sid,))
     tail = ""
     for start, stop, body in chunks(lines):
         n = c.execute(
@@ -123,6 +128,8 @@ def index_one(c, matcher, sid, path, stamp):
 
 
 def build(follow=False):
+    import fcntl
+
     LIB.mkdir(exist_ok=True)
     with (LIB / ".index.lock").open("a") as lock:
         try:

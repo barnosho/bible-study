@@ -28,6 +28,7 @@ def connect(path=DB, write=False):
         PRAGMA cache_size=-64000;
         PRAGMA foreign_keys=ON;
         CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT);
+        CREATE TABLE IF NOT EXISTS checked(id TEXT PRIMARY KEY,stamp INTEGER);
         CREATE TABLE IF NOT EXISTS verses(book_id INTEGER, book TEXT, chapter INTEGER, verse INTEGER, text TEXT,
             PRIMARY KEY(book_id,chapter,verse));
         CREATE VIRTUAL TABLE IF NOT EXISTS kjv_search USING fts5(text,content='verses',tokenize='unicode61');
@@ -54,9 +55,13 @@ def connect(path=DB, write=False):
             raise SystemExit("Build the library first with python3 bible.py index")
         con = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=30)
     con.row_factory = sqlite3.Row
-    if con.execute("SELECT value FROM meta WHERE key='version'").fetchone()[0] != str(
-        SCHEMA_VERSION
-    ):
+    try:
+        version = con.execute("SELECT value FROM meta WHERE key='version'").fetchone()
+    except sqlite3.Error:
+        con.close()
+        raise
+    if version is None or version[0] != str(SCHEMA_VERSION):
+        con.close()
         raise SystemExit(
             "The search index schema has changed. See README.md for the rebuild command."
         )
@@ -75,11 +80,19 @@ def caption_path(sid):
     return LIB / "captions" / sid[:2] / (sid + ".vtt.gz")
 
 
-def catalog():
-    if CAT.is_file():
-        with CAT.open(encoding="utf-8") as f:
-            for line in f:
-                yield json.loads(line)
+def catalog(path=None):
+    if path is None:
+        path = CAT
+    if path.is_file():
+        seen = set()
+        with path.open(encoding="utf-8") as f:
+            for number, line in enumerate(f, 1):
+                row = json.loads(line)
+                sid = row.get("id") if isinstance(row, dict) else None
+                if not isinstance(sid, str) or not re.fullmatch("[a-f0-9]{16}", sid) or sid in seen:
+                    raise ValueError(f"Invalid or duplicate catalog ID on line {number}")
+                seen.add(sid)
+                yield row
 
 
 def timecode(s):
@@ -178,12 +191,16 @@ def book_names(rows):
 
 
 def parse_ref(s, books):
-    m = re.fullmatch(r"\s*(.*?)\s*(\d+)(?:\s*:\s*(\d+)(?:\s*[-–]\s*(\d+))?)?\s*", s)
+    m = re.fullmatch(
+        r"([a-zA-Z0-9.\s]+?)(\d{1,3})(?:\s*:\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?",
+        s.strip(),
+    )
     if not m or norm(m[1]) not in books:
         raise ValueError("Give a book and chapter, e.g. Romans 4 or 1 John 5:11-13")
     lo = int(m[3] or 1)
     hi = int(m[4] or m[3] or 999)
-    if not 0 < lo <= hi or int(m[2]) < 1:
+    # 999 marks a chapter lookup and must never be accepted as an explicit verse.
+    if not 0 < lo <= hi or int(m[2]) < 1 or (m[3] and hi == 999):
         raise ValueError("Invalid reference range")
     return books[norm(m[1])], int(m[2]), lo, hi
 
@@ -233,6 +250,7 @@ class Matcher:
 
     def find(self, body, tail=""):
         lower = body.lower()
+        tail = tail.lower()
         matches = set()
         for m in self.spoken.finditer(tail[-60:] + lower):
             if m.end() <= len(tail[-60:]):

@@ -19,7 +19,6 @@ def issue(text):
 
 def check(c):
     # Once per caption version. Indexed stamps change when a cached file is replaced.
-    c.execute("CREATE TABLE IF NOT EXISTS checked(id TEXT PRIMARY KEY,stamp INTEGER)")
     rows = c.execute("""SELECT id,stamp FROM sermons s WHERE local=1 AND duplicate_of IS NULL
            AND NOT EXISTS(SELECT 1 FROM checked k WHERE k.id=s.id AND k.stamp=s.stamp)""").fetchall()
     flagged = []

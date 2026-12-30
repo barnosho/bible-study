@@ -9,13 +9,13 @@ not downloaded. The local search index handles duplicates with different names.
 from __future__ import annotations
 
 import argparse
-import fcntl
 import gzip
 import hashlib
 import json
 import os
 import random
 import re
+import sys
 import threading
 import time
 import unicodedata
@@ -29,6 +29,12 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+if not __package__:  # Also invoked directly as python3 tools/sync.py.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools import quality
+from tools.core import catalog, cues
 
 LIB = Path(__file__).resolve().parents[1] / "library"
 CAT = LIB / "catalog.jsonl"
@@ -455,6 +461,21 @@ def metadata(row, labels):
 def merge_web(records, web, capped, previous, retry_missing=False):
     """A public video page can advertise subtitles that do not actually exist."""
     result = {r["id"]: r for r in records}
+    # A truncated listing is not evidence that an old file was removed. It
+    # can even stop between the media and caption files for one recording.
+    for key, old in previous.items():
+        if old["folder"] not in capped:
+            continue
+        if key not in result:
+            result[key] = old.copy()
+            continue
+        row = result[key]
+        if not row["vtt_url"] and old.get("vtt_url"):
+            row.update(vtt_url=old["vtt_url"], size=old["size"], modified=old.get("modified"))
+        if not row["url"] and old.get("url"):
+            row.update(url=old["url"], url_source=old.get("url_source", "archive"))
+        if not row["meta_url"]:
+            row["meta_url"] = old.get("meta_url")
     labels = defaultdict(list)
     for w in web.values():
         key = w["id"]
@@ -467,9 +488,7 @@ def merge_web(records, web, capped, previous, retry_missing=False):
             row["url_source"] = "site"
         if not row["vtt_url"] and w.get("caption") and row["folder"] in capped:
             old = previous.get(key, {})
-            if old.get("vtt_url") == w["caption"] and old.get("size"):
-                row.update(vtt_url=w["caption"], size=old["size"], modified=old.get("modified"))
-            elif (
+            if (
                 old.get("candidate_issue") in ("HTTP 404", "missing timestamp cues")
                 and not retry_missing
             ):
@@ -482,10 +501,7 @@ def merge_web(records, web, capped, previous, retry_missing=False):
 
 
 def read_catalog():
-    if not CAT.exists():
-        return []
-    with CAT.open(encoding="utf-8") as f:
-        return [json.loads(line) for line in f]
+    return list(catalog(CAT))
 
 
 def persist(rows, stats):
@@ -562,9 +578,12 @@ def dest(row):
 
 
 def validate(data):
-    data.decode("utf-8-sig")
-    if not re.search(rb"\d\d:\d\d[.,]\d+\s+-->\s+\d\d:", data):
+    # Use the indexer's parser before replacing an existing cached caption.
+    # A timestamp alone can describe an empty cue or a backwards interval.
+    text = " ".join(body for _, _, body in cues(data.decode("utf-8-sig")))
+    if not text:
         raise ValueError("missing timestamp cues")
+    return text
 
 
 def get_caption(row):
@@ -572,7 +591,17 @@ def get_caption(row):
     data = fetch(row.get("vtt_url") or row["candidate"])
     if row.get("vtt_url") and row["size"] is not None and len(data) != row["size"]:
         raise ValueError(f"caption length {len(data)} expected {row['size']}, refresh listing")
-    validate(data)
+    text = validate(data)
+    if path.is_file() and (problem := quality.issue(text)):
+        # A placeholder with valid WebVTT timings can still fail indexing.
+        try:
+            with gzip.open(path, "rb") as f:
+                previous = validate(f.read(4_000_001))
+        except (gzip.BadGzipFile, EOFError, ValueError, zlib.error):
+            pass  # The old file is already unusable.
+        else:
+            if not quality.issue(previous):
+                raise ValueError(f"{problem}. Keeping the previous usable caption.")
     atomic(path, gzip.compress(data, compresslevel=4, mtime=0))
     return len(data)
 
@@ -731,6 +760,8 @@ def download(records, workers=4, verify=False):
 
 
 def main():
+    import fcntl
+
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
     source.add_argument(

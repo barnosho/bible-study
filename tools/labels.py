@@ -8,6 +8,7 @@ import json
 import re
 import unicodedata
 from collections import Counter
+from contextlib import closing
 
 from tools.core import (
     LIB,
@@ -232,6 +233,8 @@ def edits(c, records, overrides, write=True):
                MAX(CASE WHEN length(p.body)>140 THEN p.stop ELSE 0 END)<s.duration*0.52""")
     }
     indexed = {s["id"]: s for s in c.execute("SELECT id,local,duration,duplicate_of FROM sermons")}
+    if write and (not indexed or set(indexed) != {r["id"] for r in records}):
+        raise ValueError("Catalog and sermon index differ. Run python3 bible.py index first.")
     missing = set(overrides) - set(indexed)
     if missing:
         counts["corrections absent from catalog"] = len(missing)
@@ -497,16 +500,22 @@ def edits(c, records, overrides, write=True):
                 + link
                 + ") |"
             )
-        (ROOT / "curation" / "DECISIONS.md").write_text("\n".join(rows) + "\n")
+        if len(decisions) == len(overrides):
+            (ROOT / "curation" / "DECISIONS.md").write_text("\n".join(rows) + "\n")
+        else:
+            print("Some corrections could not be verified. Keeping the previous DECISIONS.md.")
         (LIB / "label-stats.json").write_text(json.dumps(counts, indent=2) + "\n")
     return counts
 
 
 def reconcile():
-    c = connect(write=True)
-    stats = edits(c, list(catalog()), json.loads(OVERRIDES.read_text()))
+    records = list(catalog())
+    if not records:
+        print("No sermon catalog. Skipping label updates.")
+        return
+    with closing(connect(write=True)) as c:
+        stats = edits(c, records, json.loads(OVERRIDES.read_text()))
     print(json.dumps(stats, indent=2))
-    c.close()
 
 
 if __name__ == "__main__":
