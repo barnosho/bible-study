@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import closing
 from pathlib import Path
 
 from tools.claims import engine, model, quality
@@ -25,6 +26,8 @@ from tools.claims.store import (
     import_full,
     plan,
     ref_info,
+    review_requires_hold,
+    source_revision,
     stamp,
     store_result,
     validate,
@@ -96,24 +99,28 @@ def kjv_context(data):
     return "\n".join(body)
 
 
+def check_source(row):
+    if "digest" not in row:
+        return
+    sid = row["id"]
+    with closing(connect()) as source:
+        current = source.execute("SELECT * FROM sermons WHERE id=?", (sid,)).fetchone()
+    if (
+        not current
+        or any(row[k] != current[k] for k in ("title", "preacher", "digest"))
+        or caption_path(sid).stat().st_mtime_ns != current["stamp"]
+        or ("revision" in row and source_revision(current, row)[1] != row["revision"])
+    ):
+        raise model.WorkerError(
+            "paused", "Source changed. Refresh the local index and replan before resuming."
+        )
+
+
 def run_one(row):
+    check_source(row)
     sid = row["id"]
     lo = row["lo"]
     hi = row["hi"]
-    if "digest" in row:
-        source = connect()
-        current = source.execute(
-            "SELECT digest,title,preacher,stamp FROM sermons WHERE id=?", (sid,)
-        ).fetchone()
-        source.close()
-        if (
-            not current
-            or any(row[k] != current[k] for k in ("title", "preacher", "digest"))
-            or caption_path(sid).stat().st_mtime_ns != current["stamp"]
-        ):
-            raise model.WorkerError(
-                "paused", "Source changed. Refresh the local index and replan before resuming."
-            )
     lines = read_caption(caption_path(sid))
     portion = [s for a, b, s in lines if lo <= a < hi]
     if not any(re.search(r"[^\W\d_]", s) for s in portion):
@@ -134,6 +141,8 @@ def run_one(row):
     ).fetchone()
     nearby = quality.near_edges(c, sid, lo, hi)
     c.close()
+    if reader is None:
+        raise model.WorkerError("paused", f"Missing reader payload for {sid} at {lo}")
     data = json.loads(reader[0])
     return review_once(row, lines, data, nearby)
 
@@ -147,15 +156,18 @@ def review_once(row, lines, data, nearby):
     valid, issues = validate(data, row, lo, hi, lines)
     draft["automatic_findings"] = issues
     draft["adjacent_entries"] = nearby
-    draft["uncovered_markers"] = quality.check_leads(row, valid)
+    draft["uncovered_markers"] = quality.check_leads(row, valid, lines)
     draft["arguments"] = [dict(x, index=i) for i, x in enumerate(data["arguments"])]
     kjv = kjv_context(data)
     audit, usage = model.review(row, lines, lo, hi, draft, kjv)
     if audit["id"] != sid:
         raise ValueError("Wrong audit recording")
-    remove = set(audit["remove"])
-    if any(i < 0 or i >= len(data["arguments"]) for i in remove):
+    uncertain = review_requires_hold(audit)
+    if not isinstance(audit.get("remove"), list) or any(
+        type(i) is not int or not 0 <= i < len(data["arguments"]) for i in audit["remove"]
+    ):
         raise ValueError("Invalid review indexes")
+    remove = set(audit["remove"])
     items = [x for i, x in enumerate(data["arguments"]) if i not in remove] + audit[
         "replace_or_add"
     ]
@@ -176,7 +188,7 @@ def review_once(row, lines, data, nearby):
                 finding["located"] = "unconfirmed"
         data["audit"]["label_findings"] = findings
     data["audit"]["kjv_excerpt_incomplete"] = kjv.startswith("INCOMPLETE")
-    return ("review", data, usage, lines, audit["uncertain"] or bool(findings))
+    return ("review", data, usage, lines, uncertain)
 
 
 def pending(c):
@@ -246,7 +258,7 @@ def choose(c, busy, review, offset):
     return None
 
 
-def routine_service(row, data):
+def routine_service(row, data, lines):
     """Only skip a repeat when the reading and the caption scan agree."""
     return bool(
         re.search(
@@ -254,7 +266,7 @@ def routine_service(row, data):
             data["scope"],
             re.I,
         )
-    ) and not quality.check_leads(row, [])
+    ) and not quality.check_leads(row, [], lines)
 
 
 def needs_audit(row, data, valid, issues, lines):
@@ -283,7 +295,7 @@ def needs_audit(row, data, valid, issues, lines):
     if row.get("priority", 2) < 2 or (int(row["id"][:8], 16) + row["lo"] // 1500) % 25 == 0:
         return True
     if not valid:
-        return not routine_service(row, data)
+        return not routine_service(row, data, lines)
     return (
         len(valid) <= 2
         and sum(len(t.split()) for a, b, t in lines if row["lo"] <= a < row["hi"]) > 750
@@ -291,6 +303,8 @@ def needs_audit(row, data, valid, issues, lines):
 
 
 def record(c, row, outcome):
+    # A model call can outlive a caption refresh or a rebuild of the study index.
+    check_source(row)
     phase, data, usage, lines, uncertain = outcome
     sid = row["id"]
     lo = row["lo"]
@@ -325,7 +339,7 @@ def record(c, row, outcome):
     hold = bool(issues) or uncertain
     if (
         not valid
-        and not routine_service(row, data)
+        and not routine_service(row, data, lines)
         and sum(len(t.split()) for a, b, t in lines if lo <= a < hi) > 550
     ):
         hold = True

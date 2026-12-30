@@ -3,32 +3,25 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 from collections import Counter
 from contextlib import closing
 
-from tools.claims.mining import LEADS
-from tools.claims.store import db, tokens, validate
+from tools.claims.mining import scan_cues
+from tools.claims.store import db, review_requires_hold, tokens, validate
 from tools.core import caption_path, clock, read_caption
 
 
-def check_leads(row, valid):
+def check_leads(row, valid, lines):
     """Point the reviewer at explicit reasoning that the reader did not cover."""
-    if not LEADS.exists() or "digest" not in row:
-        return []
-    with closing(sqlite3.connect(LEADS.as_uri() + "?mode=ro", uri=True)) as c:
-        sid = row["id"]
-        source = c.execute("SELECT digest FROM scan WHERE id=?", (sid,)).fetchone()
-        if not source or source[0] != row["digest"]:
-            return []
-        result = []
-        for t, tag in c.execute(
-            "SELECT pivot,relation FROM moves WHERE sid=? AND pivot>=? AND pivot<? ORDER BY pivot",
-            (sid, row["lo"], row["hi"]),
-        ):
-            if not any(start - 2 <= t <= end + 2 for start, end, *_ in valid):
-                result.append([clock(t), tag])
-        return result
+    # The optional lead index can be absent or stale. Its digest covers words,
+    # not cue times, so even a matching digest cannot establish section ownership.
+    *_, hits = scan_cues(row["id"], lines)
+    return [
+        [clock(t), tag]
+        for _, _, t, _, tag, *_ in hits
+        if row["lo"] <= t < row["hi"]
+        and not any(start - 2 <= t <= end + 2 for start, end, *_ in valid)
+    ]
 
 
 def near_edges(c, sid, lo, hi):
@@ -75,9 +68,11 @@ def check():
         if c.execute("PRAGMA quick_check").fetchone()[0] != "ok":
             raise ValueError("Database integrity error")
         missing = c.execute(
-            """SELECT j.sid,j.lo FROM jobs j WHERE j.stage IN ('indexed','done')
-               AND NOT EXISTS (SELECT 1 FROM results r WHERE r.sid=j.sid AND r.lo=j.lo
-               AND r.phase=CASE j.stage WHEN 'indexed' THEN 'reader' ELSE 'review' END) LIMIT 1"""
+            """SELECT j.sid,j.lo FROM jobs j WHERE j.stage IN ('indexed','done','extracted')
+               AND (NOT EXISTS (SELECT 1 FROM results r WHERE r.sid=j.sid AND r.lo=j.lo
+                                AND r.phase='reader')
+                    OR (j.stage='done' AND NOT EXISTS (SELECT 1 FROM results r
+                        WHERE r.sid=j.sid AND r.lo=j.lo AND r.phase='review'))) LIMIT 1"""
         ).fetchone()
         if missing:
             raise ValueError(f"Missing index payload for {missing['sid']} at {missing['lo']}")
@@ -102,17 +97,24 @@ def check():
             counts["segments"] += 1
             counts["excluded entries"] += len(issues)
             if r["stage"] == "done" and (
-                issues or r["phase"] != "review" or doc["audit"]["uncertain"]
+                issues or r["phase"] != "review" or review_requires_hold(doc.get("audit"))
             ):
                 raise ValueError(f"{last} at {r['lo']} marked checked without a clean review")
             if r["stage"] == "indexed" and (issues or r["phase"] != "reader"):
                 raise ValueError(f"{last} at {r['lo']} marked indexed without clean evidence")
             if len(saved) != len(valid):
                 raise ValueError(f"Incorrect row count for {last} at {r['lo']}")
+            if r["stage"] == "done":
+                statuses = ("checked",)
+            elif r["stage"] == "indexed":
+                statuses = ("anchored",)
+            elif r["stage"] == "held" or r["phase"] == "review" or issues:
+                statuses = ("needs review",)
+            else:
+                # A failed review attempt can leave only the original reading.
+                statuses = ("draft", "needs review")
             for (a, b, m, x), record in zip(valid, saved):
-                if (record["status"] == "checked") != (r["stage"] == "done") or (
-                    record["status"] == "anchored"
-                ) != (r["stage"] == "indexed"):
+                if record["status"] not in statuses:
                     raise ValueError(f"Status mismatch on {last} at {a}")
                 if (
                     a != record["start"]

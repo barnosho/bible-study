@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+import tempfile
 import unittest
 from collections import defaultdict
 from contextlib import closing
@@ -195,6 +196,40 @@ class TestIntervalsAndSchema(unittest.TestCase):
         self.assertEqual(data["arguments"], [])
         fn.assert_not_called()
 
+    def test_service_skip_checks_current_cues_and_review_receives_the_marker(self):
+        row = dict(ROW, lo=10, hi=20, priority=2)
+        data = dict(document(), scope="Service announcements.")
+        lines = [
+            (2, 8, "We should all pray because the Bible teaches us to pray."),
+            (11, 16, "The service starts at six this evening."),
+        ]
+        self.assertFalse(run.needs_audit(row, data, [], [], lines))
+        lines[1] = (11, 16, "We should all pray because the Bible teaches us to pray.")
+        self.assertTrue(run.needs_audit(row, data, [], [], lines))
+        audit = dict(id=SID, remove=[], replace_or_add=[], uncertain=False, assessment="Checked")
+        with (
+            patch.object(run, "kjv_context", return_value=""),
+            patch.object(model, "review", return_value=(audit, {})) as review,
+        ):
+            run.review_once(row, lines, data, [])
+        markers = review.call_args.args[4]["uncovered_markers"]
+        self.assertIn(["00:11", "reason"], markers)
+        self.assertTrue(all(t == "00:11" for t, tag in markers))
+
+    def test_review_cannot_delete_a_claim_using_a_boolean_or_fraction(self):
+        row = dict(ROW, lo=0, hi=120)
+        for remove in ([False], [0.5], "0"):
+            audit = dict(id=SID, remove=remove, replace_or_add=[], uncertain=False, assessment="OK")
+            data = document(item())
+            with (
+                self.subTest(remove=remove),
+                patch.object(run, "kjv_context", return_value=""),
+                patch.object(model, "review", return_value=(audit, {})),
+                self.assertRaisesRegex(ValueError, "Invalid review indexes"),
+            ):
+                run.review_once(row, CUES, data, [])
+            self.assertEqual(data, document(item()))
+
 
 @unittest.skipUnless(core.DB.exists(), "Build the KJV study index first")
 class TestBibleReferences(unittest.TestCase):
@@ -295,8 +330,8 @@ class TestAtomicImport(unittest.TestCase):
             path.return_value.read_text.return_value = json.dumps(self.fake)
             store.import_full(self.c, "synthetic.json")
 
-    def _plan(self, title, label):
-        source = dict(
+    def _source(self, title):
+        return dict(
             ROW,
             title=title,
             duration=2 * store.STEP,
@@ -309,12 +344,55 @@ class TestAtomicImport(unittest.TestCase):
             local=True,
             duplicate_of=None,
         )
+
+    def _plan(self, title, label):
         with (
             patch.object(store, "connect") as connect,
             patch.object(store, "read_labels", return_value=[dict(ROW, title=label)]),
         ):
-            connect.return_value.execute.return_value.fetchall.return_value = [source]
+            connect.return_value.execute.return_value.fetchall.return_value = [self._source(title)]
             return store.plan(self.c)
+
+    def test_worker_rechecks_planned_cue_times_before_read_and_save(self):
+        title = ROW["title"]
+        self._plan(title, title)
+        current = self._source(title)
+        with (
+            patch.object(run, "RESERVE") as reserve,
+            patch.object(run, "connect") as connect,
+            patch.object(run, "caption_path") as path,
+            patch.object(run, "read_caption", return_value=self.lines),
+            patch.object(model, "extract", return_value=(document(item()), {})) as extract,
+        ):
+            reserve.exists.return_value = False
+            row = run.choose(self.c, [], False, 0)
+            connect.return_value.execute.return_value.fetchone.return_value = current
+            path.return_value.stat.return_value.st_mtime_ns = current["stamp"]
+            outcome = run.run_one(row)
+            # The words and duration are unchanged. The caption and study index
+            # now agree with each other, but no longer with the planned revision.
+            current["stamp"] += 1
+            path.return_value.stat.return_value.st_mtime_ns = current["stamp"]
+            with self.assertRaises(model.WorkerError) as error:
+                run.run_one(row)
+            self.assertEqual(error.exception.status, "paused")
+            extract.assert_called_once()
+            with self.assertRaises(model.WorkerError):
+                run.record(self.c, row, outcome)
+        self.assertEqual(run.snapshot(self.c), {"queued": 2})
+        self.assertIsNone(self.c.execute("SELECT 1 FROM results").fetchone())
+
+    def test_study_priority_matches_whole_recording_ids_with_or_without_markup(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(store, "ROOT", Path(root)):
+            studies = Path(root) / "doctrine"
+            studies.mkdir()
+            for citation, priority in [(f"recording {SID}.", 1), (f"`{SID}`", 1), (SID + "0", 2)]:
+                with self.subTest(citation=citation):
+                    (studies / "test.md").write_text(citation)
+                    self._plan(ROW["title"], ROW["title"])
+                    self.assertEqual(
+                        self.c.execute("SELECT priority FROM sources").fetchone()[0], priority
+                    )
 
     def test_revision_retires_old_results_and_refreshes_jobs(self):
         title = ROW["title"]
@@ -350,16 +428,7 @@ class TestAtomicImport(unittest.TestCase):
         self.assertEqual(len(docs), 2)
         self.assertTrue(all(x["id"] == SID and len(x["arguments"]) == 1 for x in docs))
 
-    def test_review_retry_keeps_active_evidence_and_clears_resolved_findings(self):
-        self._import()
-        held = dict(
-            document(item(claim="Corrected during review.")),
-            audit={"uncertain": True, "label_findings": [{"field": "preacher"}]},
-        )
-        store.store_result(self.c, SID, 0, "review", held, {}, self.lines, hold=True)
-        run.retry(self.c, [SID])
-        self.assertEqual(run.snapshot(self.c), {"extracted": 2})
-        self.assertIsNotNone(self.c.execute("SELECT 1 FROM label_findings").fetchone())
+    def _check(self):
         # The integrity checker opens and closes its own read snapshot.
         db = sqlite3.connect(":memory:")
         db.row_factory = sqlite3.Row
@@ -370,10 +439,76 @@ class TestAtomicImport(unittest.TestCase):
             patch("builtins.print"),
         ):
             quality.check()
+
+    def test_review_retry_keeps_active_evidence_and_clears_resolved_findings(self):
+        self._import()
+        held = dict(
+            document(item(claim="Corrected during review.")),
+            audit={"uncertain": True, "label_findings": [{"field": "preacher"}]},
+        )
+        store.store_result(self.c, SID, 0, "review", held, {}, self.lines, hold=True)
+        run.retry(self.c, [SID])
+        self.assertEqual(run.snapshot(self.c), {"extracted": 2})
+        self.assertIsNotNone(self.c.execute("SELECT 1 FROM label_findings").fetchone())
+        self._check()
         clean = dict(document(item()), audit={"uncertain": False})
         store.store_result(self.c, SID, 0, "review", clean, {}, self.lines)
         self.assertIsNone(self.c.execute("SELECT 1 FROM label_findings").fetchone())
         self.assertEqual(run.snapshot(self.c), {"done": 1, "extracted": 1})
+
+    def test_unresolved_reviews_cannot_be_marked_checked(self):
+        self._import()
+        for audit in (
+            {"uncertain": True},
+            {"uncertain": False, "label_findings": [{"field": "preacher"}]},
+        ):
+            with self.subTest(audit=audit):
+                data = dict(document(item()), audit=audit)
+                store.store_result(self.c, SID, 0, "review", data, {}, self.lines)
+                self.assertEqual(run.snapshot(self.c), {"held": 1, "extracted": 1})
+                record = self.c.execute("SELECT status FROM arguments WHERE lo=0").fetchone()
+                self.assertEqual(record[0], "needs review")
+                self._check()
+                with self.c:
+                    self.c.execute("UPDATE jobs SET stage='done' WHERE lo=0")
+                    self.c.execute("UPDATE arguments SET status='checked' WHERE lo=0")
+                with self.assertRaisesRegex(ValueError, "without a clean review"):
+                    self._check()
+
+    def test_invalid_review_does_not_replace_a_draft(self):
+        self._import()
+        for audit in (None, {}, {"uncertain": 0}, {"uncertain": False, "label_findings": "none"}):
+            with self.subTest(audit=audit), self.assertRaises(ValueError):
+                store.store_result(
+                    self.c, SID, 0, "review", dict(document(), audit=audit), {}, self.lines
+                )
+        self.assertEqual(run.snapshot(self.c), {"extracted": 2})
+        self.assertEqual(self.c.execute("SELECT count(*) FROM arguments").fetchone()[0], 2)
+
+    def test_review_requires_a_first_reading(self):
+        reviewed = dict(document(item()), audit={"uncertain": False})
+        with self.assertRaisesRegex(ValueError, "reader payload"):
+            store.store_result(self.c, SID, 0, "review", reviewed, {}, self.lines)
+        self.assertEqual(run.snapshot(self.c), {"queued": 2})
+
+    def test_retry_cannot_relabel_an_unresolved_review_as_a_draft(self):
+        self._import()
+        held = dict(document(item()), audit={"uncertain": True})
+        store.store_result(self.c, SID, 0, "review", held, {}, self.lines, hold=True)
+        run.retry(self.c, [SID])
+        with self.c:
+            self.c.execute("UPDATE arguments SET status='draft' WHERE lo=0")
+        with self.assertRaisesRegex(ValueError, "Status mismatch"):
+            self._check()
+
+    def test_empty_section_missing_its_reader_payload_fails_integrity_check(self):
+        self.fake = document()
+        self._import()
+        self._check()
+        with self.c:
+            self.c.execute("DELETE FROM results WHERE lo=0")
+        with self.assertRaisesRegex(ValueError, SID):
+            self._check()
 
     def test_late_write_failure_preserves_every_original_job(self):
         c = self.c

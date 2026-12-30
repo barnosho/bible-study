@@ -36,6 +36,12 @@ WORD = re.compile(r"[^\W\d_]", re.UNICODE)
 def analyze(pair):
     sid, digest = pair
     lines = read_caption(caption_path(sid))
+    visible, characters, gaps, hits = scan_cues(sid, lines)
+    return sid, digest, len(lines), visible, characters, json.dumps(gaps), hits
+
+
+def scan_cues(sid, lines):
+    """Scan the same timed text for both the lead index and independent review."""
     gaps = []
     hits = []
     char = 0
@@ -100,7 +106,7 @@ def analyze(pair):
                 R,
             )
         )
-    return sid, digest, len(lines), len(parts), len(text), json.dumps(gaps), hits
+    return len(parts), len(text), gaps, hits
 
 
 def build(workers=4):

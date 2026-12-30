@@ -38,6 +38,8 @@ Every entry identifies a recording, time span, matching cue, speaker or reported
 
 Higher-risk sections and a sample of other selected sections receive an independent second reading. When the reader finds only service material such as hymns or announcements and the caption scan finds no reasoning cues, an unflagged section can be indexed with zero arguments. The status shows how far each argument has been checked.
 
+The worker scans the current captions for reasoning cues when deciding whether to skip a second reading. It checks the source revision before reading and again before saving. Changing cue times can pause a job even if every word stayed the same. A completed review needs both saved readings and a resolved decision on any label findings.
+
 | Status | Meaning |
 |---|---|
 | Anchored | Automated checks verified the time span, matching caption words and validity of any KJV reference ranges. The section appears as `indexed` in the queue. |

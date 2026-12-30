@@ -97,11 +97,45 @@ def sections(duration):
     return list(zip(edges, edges[1:] + [duration]))
 
 
+def source_revision(r, meta):
+    """Use the same fingerprint when planning work and accepting results."""
+    if r["excluded"]:
+        state = "excluded"
+    elif not r["vtt_url"]:
+        state = "no captions"
+    elif r["issue"]:
+        state = "unusable"
+    elif not r["local"]:
+        state = "not cached"
+    elif r["duplicate_of"]:
+        state = "exact text copy"
+    else:
+        state = "available"
+    # Source bytes, timestamps, author and title all affect meaning and citation.
+    fingerprint = [
+        VERSION,
+        r["digest"],
+        r["stamp"],
+        state,
+        r["duplicate_of"],
+        r["title"],
+        r["preacher"],
+        r["duration"],
+        meta["flags"],
+        meta["kind"],
+    ]
+    # The default segment size is part of version 1. Re-segment if that changes.
+    if STEP != 1500:
+        fingerprint.append(STEP)
+    rev = hashlib.sha256(json.dumps(fingerprint).encode()).hexdigest()
+    return state, rev
+
+
 def plan(c):
     labels = {x["id"]: x for x in read_labels()}
     studied = set(
         re.findall(
-            r"`([0-9a-f]{16})`", " ".join(p.read_text() for p in (ROOT / "doctrine").glob("*.md"))
+            r"\b([0-9a-f]{16})\b", " ".join(p.read_text() for p in (ROOT / "doctrine").glob("*.md"))
         )
     )
     old = {x["id"]: x["revision"] for x in c.execute("SELECT id,revision FROM sources")}
@@ -122,35 +156,7 @@ def plan(c):
     for r in rows:
         sid = r["id"]
         meta = labels[sid]
-        if r["excluded"]:
-            state = "excluded"
-        elif not r["vtt_url"]:
-            state = "no captions"
-        elif r["issue"]:
-            state = "unusable"
-        elif not r["local"]:
-            state = "not cached"
-        elif r["duplicate_of"]:
-            state = "exact text copy"
-        else:
-            state = "available"
-        # Source bytes, timestamps, author and title all affect meaning and citation.
-        fingerprint = [
-            VERSION,
-            r["digest"],
-            r["stamp"],
-            state,
-            r["duplicate_of"],
-            r["title"],
-            r["preacher"],
-            r["duration"],
-            meta["flags"],
-            meta["kind"],
-        ]
-        # The default segment size is part of version 1. Re-segment if that changes.
-        if STEP != 1500:
-            fingerprint.append(STEP)
-        rev = hashlib.sha256(json.dumps(fingerprint).encode()).hexdigest()
+        state, rev = source_revision(r, meta)
         priority = (
             0
             if sid in ("ee012688c0b6c562", "7f22389b838ad48e")
@@ -321,13 +327,30 @@ def validate(data, row, lo, hi, lines):
     return rows, issues
 
 
+def review_requires_hold(audit):
+    if not isinstance(audit, dict) or not isinstance(audit.get("uncertain"), bool):
+        raise ValueError("Missing or invalid review decision")
+    findings = audit.get("label_findings", [])
+    if not isinstance(findings, list):
+        raise ValueError("Invalid review label findings")
+    return audit["uncertain"] or bool(findings)
+
+
 def store_result(c, sid, lo, phase, data, usage, lines, hold=False, outer=False, indexed=False):
+    if phase not in ("reader", "review"):
+        raise ValueError("Unknown reading phase")
     row = c.execute("SELECT * FROM sources WHERE id=?", (sid,)).fetchone()
     job = c.execute("SELECT * FROM jobs WHERE sid=? AND lo=?", (sid, lo)).fetchone()
     hi = job["hi"]
     validated, issues = validate(data, row, lo, hi, lines)
     if issues and not hold:
         raise ValueError(str(issues[:6]))
+    if phase == "review":
+        if not c.execute(
+            "SELECT 1 FROM results WHERE sid=? AND lo=? AND phase='reader'", (sid, lo)
+        ).fetchone():
+            raise ValueError(f"Missing reader payload for {sid} at {lo}")
+        hold = review_requires_hold(data.get("audit")) or hold
     state = "extracted" if phase == "reader" else "held" if hold or issues else "done"
     status = (
         "needs review" if state == "held" or issues else "checked" if phase == "review" else "draft"
@@ -352,7 +375,7 @@ def store_result(c, sid, lo, phase, data, usage, lines, hold=False, outer=False,
             ),
         )
         if phase == "review":
-            findings = data.get("audit", {}).get("label_findings", [])
+            findings = data["audit"].get("label_findings", [])
             if findings:
                 c.execute(
                     "INSERT OR REPLACE INTO label_findings VALUES(?,?,?)",
