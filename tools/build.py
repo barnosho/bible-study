@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
-import json
-import os
 import sys
 import time
 import zlib
@@ -89,7 +88,9 @@ def index_one(c, matcher, sid, path, stamp):
             lines = read_caption(path)
             if not lines:
                 raise ValueError("No valid WebVTT cues")
-        except (ValueError, OSError, EOFError, zlib.error) as err:
+        # A transient I/O error should roll back this batch and retry on the
+        # next run, not permanently mark an otherwise good caption unusable.
+        except (ValueError, gzip.BadGzipFile, EOFError, zlib.error) as err:
             issue = str(err)
     # A content change can also invalidate an old duplicate's pointer.
     c.execute("UPDATE sermons SET stamp=NULL WHERE duplicate_of=?", (sid,))
@@ -125,6 +126,20 @@ def index_one(c, matcher, sid, path, stamp):
         if found:
             c.executemany("INSERT INTO refs VALUES(?,?,?,?,?)", ((n, *x) for x in found))
         tail = body[-160:] + " "
+
+
+def sync_active():
+    """The sync lock covers discovery and downloads and is released on process exit."""
+    import fcntl
+
+    try:
+        with (LIB / ".sync.lock").open("rb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except FileNotFoundError:
+        return False
+    except BlockingIOError:
+        return True
+    return False
 
 
 def build(follow=False):
@@ -163,16 +178,13 @@ def build(follow=False):
                     if i % 250 == 0:
                         print("Processed", count, "transcripts in this run.", flush=True)
                 continue
-            status = LIB / "progress.json"
-            if follow and status.exists():
-                state = json.loads(status.read_text())
-                if not state["finished"]:
-                    try:
-                        os.kill(state["pid"], 0)
-                    except ProcessLookupError:
-                        break
+            if follow:
+                if sync_active():
                     time.sleep(4)
-                    continue
+                else:
+                    # The last files may have arrived while queue() was scanning.
+                    follow = False
+                continue
             break
         from tools.quality import check
 

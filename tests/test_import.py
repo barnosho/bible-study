@@ -95,6 +95,85 @@ class Import(unittest.TestCase):
             self.assertEqual(gzip.decompress(path.read_bytes()), old)
             self.assertFalse(sync.cached(row, json.loads(revisions.read_text())))
 
+    def test_failed_or_interrupted_verification_is_retried_on_resume(self):
+        body = b"00:00.000 --> 00:01.000\nThis is the original usable caption text.\n"
+        row = dict(self.record, size=len(body), modified="new")
+        damaged = bytearray(gzip.compress(body))
+        damaged[-8] ^= 1  # Bad CRC, but correct uncompressed size in the footer.
+        with patch.object(sync, "LIB", self.root):
+            path = sync.dest(row)
+            for error in (OSError("offline"), KeyboardInterrupt()):
+                with self.subTest(error=type(error).__name__):
+                    sync.atomic(path, damaged)
+                    with patch.object(sync, "fetch", side_effect=error):
+                        if isinstance(error, KeyboardInterrupt):
+                            with self.assertRaises(KeyboardInterrupt):
+                                sync.download([row], workers=1, verify=True)
+                        else:
+                            sync.download([row], workers=1, verify=True)
+                    with patch.object(sync, "fetch", return_value=body) as fetch:
+                        sync.download([row], workers=1)
+                        fetch.assert_called_once_with(row["vtt_url"])
+                    self.assertEqual(gzip.decompress(path.read_bytes()), body)
+                    self.assertFalse(json.loads((self.root / "progress.json").read_text())["failures"])
+
+    def test_revision_appearing_after_undated_caption_forces_refresh(self):
+        body = b"00:00.000 --> 00:01.000\nThis is the original usable caption text.\n"
+        row = dict(self.record, size=len(body), modified="new")
+        with patch.object(sync, "LIB", self.root):
+            sync.atomic(sync.dest(row), gzip.compress(body))
+            self.assertFalse(sync.cached(row, {self.sid: None}))
+            self.assertTrue(sync.cached(row, {self.sid: "new"}))
+
+    def test_transient_read_failure_preserves_searchable_caption_until_retry(self):
+        path = self.root / "caption.gz"
+        raw = b"00:00.000 --> 00:01.000\nThe original usable caption is here.\n"
+        path.write_bytes(gzip.compress(raw))
+        with self.db:
+            self.db.execute("UPDATE sermons SET vtt_url='test'")
+            build.index_one(self.db, core.Matcher([]), self.sid, path, 1)
+        path.write_bytes(gzip.compress(raw.replace(b"original", b"updated")))
+        stamp = path.stat().st_mtime_ns
+        with patch.object(build, "read_caption", side_effect=PermissionError("transient")):
+            with self.assertRaises(PermissionError), self.db:
+                build.index_one(self.db, core.Matcher([]), self.sid, path, stamp)
+        search = "SELECT 1 FROM spoken WHERE spoken MATCH ?"
+        self.assertIsNotNone(self.db.execute(search, ("original",)).fetchone())
+        with patch.object(build, "caption_path", return_value=path):
+            retry = list(build.queue(self.db))
+        self.assertEqual(retry, [(self.sid, path, stamp)])
+        with self.db:
+            build.index_one(self.db, core.Matcher([]), *retry[0])
+        self.assertIsNone(self.db.execute(search, ("original",)).fetchone())
+        self.assertIsNotNone(self.db.execute(search, ("updated",)).fetchone())
+
+    @unittest.skipUnless(os.name == "posix", "The archive indexer uses POSIX file locking")
+    def test_follow_waits_for_sync_lock_and_rescans_after_release(self):
+        import fcntl
+
+        # A previous progress report may still say finished during the next discovery.
+        (self.root / "progress.json").write_text(json.dumps({"finished": True}))
+        path = self.root / "last-caption.gz"
+        with self.db:
+            self.db.execute("UPDATE sermons SET vtt_url='test'")
+        with (self.root / ".sync.lock").open("a") as writer:
+            fcntl.flock(writer, fcntl.LOCK_EX)
+
+            def finish_sync(_):
+                data = b"00:00.000 --> 00:01.000\nThe last caption arrived during the scan.\n"
+                path.write_bytes(gzip.compress(data))
+                fcntl.flock(writer, fcntl.LOCK_UN)
+
+            index = core.connect(self.root / "study.sqlite3", write=True)
+            with patch.object(build, "LIB", self.root), patch.object(build, "connect", return_value=index), \
+                 patch.object(build, "scripture"), patch.object(build, "inventory"), \
+                 patch.object(build, "caption_path", return_value=path), \
+                 patch.object(build, "verses", return_value=[]), \
+                 patch.object(build.time, "sleep", side_effect=finish_sync) as sleep:
+                build.build(follow=True)
+                sleep.assert_called_once()
+        self.assertIsNotNone(self.db.execute("SELECT 1 FROM spoken WHERE spoken MATCH 'last'").fetchone())
+
     @unittest.skipUnless(os.name == "posix", "The archive sync uses POSIX file locking")
     def test_direct_script_imports_from_outside_project(self):
         subprocess.run(

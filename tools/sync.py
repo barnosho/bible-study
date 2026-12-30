@@ -632,8 +632,7 @@ def priority(row):
 def cached(row, revisions, verify=False):
     """Check gzip's uncompressed size quickly. --verify also checks CRC, encoding and timestamps."""
     path = dest(row)
-    previous = revisions.get(row["id"])
-    if previous and previous != row["modified"]:
+    if row["id"] in revisions and revisions[row["id"]] != row["modified"]:
         return False
     try:
         if verify or not row.get("vtt_url"):
@@ -667,12 +666,27 @@ def download(records, workers=4, verify=False):
     stats = json.loads(inv.read_text()) if inv.exists() else {}
     eligible = [r for r in records if r["vtt_url"] and not r["excluded"]]
     candidates = [r for r in records if r.get("candidate") and not r["excluded"]]
+    # A bad CRC can pass the quick footer-size check. Keep failed repairs
+    # on the full verification path, even if a run stopped before fetching.
+    progress = LIB / "progress.json"
+    recheck = set()
+    if progress.is_file() and not verify:
+        try:
+            previous = json.loads(progress.read_text())
+            recheck.update(previous["failures"])
+            recheck.update(previous.get("pending_verification", []))
+        except (ValueError, KeyError, TypeError):
+            verify = True
     pending = []
+    pending_verification = set()
     for row in eligible:
-        if cached(row, revisions, verify):
+        check = verify or row["id"] in recheck
+        if cached(row, revisions, check):
             revisions[row["id"]] = row["modified"]
         else:
             pending.append(row)
+            if check:
+                pending_verification.add(row["id"])
     local = len(eligible) - len(pending)
     total = counter = checked = 0
     failures = {}
@@ -691,10 +705,11 @@ def download(records, workers=4, verify=False):
             local=local,
             bytes_fetched=total,
             failures=failures,
+            pending_verification=sorted(pending_verification),
             finished=finished,
             pending_caption_checks=len(candidates) - checked,
         )
-        output(LIB / "progress.json", status)
+        output(progress, status)
         print(
             f"{status['updated']} {local}/{len(eligible)} cached, {len(failures)} failures",
             flush=True,
@@ -711,6 +726,7 @@ def download(records, workers=4, verify=False):
                     revisions[row["id"]] = row["modified"]
                 except (OSError, EOFError, ValueError, HTTPException, zlib.error) as e:
                     failures[row["id"]] = str(e)
+                pending_verification.discard(row["id"])
                 if counter % 100 == 0:
                     report()
             # Capped directory listings can omit real captions. Only expose links verified to work.
@@ -718,6 +734,7 @@ def download(records, workers=4, verify=False):
             for row in candidates:
                 if cached(row, revisions):
                     row.update(vtt_url=row.pop("candidate"))
+                    revisions[row["id"]] = row["modified"]
                     metadata(row, row["site_labels"])
                     eligible.append(row)
                     checked += 1
@@ -730,6 +747,7 @@ def download(records, workers=4, verify=False):
                 try:
                     size = job.result()
                     row.update(vtt_url=row.pop("candidate"), size=size)
+                    revisions[row["id"]] = row["modified"]
                     row.pop("candidate_issue", None)
                     metadata(row, row["site_labels"])
                     eligible.append(row)

@@ -66,7 +66,11 @@ The collection draws from the [published archive](https://allthepreaching.com/do
 | Verify the project and exercise real searches | `python3 -m unittest discover -s tests -v` |
 | Import newly listed captions and refresh the index | `python3 bible.py update` |
 | Resume an interrupted download with the saved catalog | `python3 bible.py update --resume` |
+| Verify cached captions and download repairs | `python3 tools/sync.py --resume --verify` followed by `python3 bible.py index` |
+| Index during an active sync and include its final downloads | `python3 bible.py index --follow` |
 | Recheck local files, corrections and the concordance offline | `python3 bible.py index` |
 | Build optional title vectors using Swift and macOS Natural Language | `python3 bible.py vectors` |
+
+If a download or repair fails, check `library/progress.json` and run `python3 bible.py update --resume`. The next run rechecks the affected files. If indexing stops because a caption cannot be read, restore file access and run `python3 bible.py index` again. The failed batch keeps its previous search results.
 
 For a damaged search database, stop any active import first. Move `library/study.sqlite3` and any matching WAL and SHM files into a backup folder, then run `python3 bible.py index`. A clone that lacks the caption cache needs `python3 bible.py update` first. The historical catalog can be rechecked with `python3 tools/sync.py --full` followed by `python3 bible.py index`. Keep the original material private. The archive does not refresh automatically. The separate [argument extraction](arguments/README.md) reads the saved snapshot. Pause that queue before changing the source index and resume it after replanning.

@@ -481,5 +481,5 @@ if __name__ == "__main__":
         main()
     except BrokenPipeError:
         pass
-    except (ValueError, sqlite3.Error, FileNotFoundError, subprocess.CalledProcessError) as e:
+    except (ValueError, sqlite3.Error, OSError, subprocess.CalledProcessError) as e:
         raise SystemExit(str(e))
