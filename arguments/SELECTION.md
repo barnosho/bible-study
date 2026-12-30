@@ -1,6 +1,6 @@
 # Focused sermon readings
 
-[Live progress](PROGRESS.md) · [8,371 selected sections](../library/arguments/selection.tsv) · [Coverage by recording](../library/arguments/coverage.tsv) · [How to search](README.md)
+[How to search and check progress](README.md) · [Caption gaps](GAPS.md)
 
 The queue selects **8,371 of 31,030** previously unread sections across **4,975 recordings**. That is about 3,211 hours of caption time. All **22,659 deferred sections** remain available for study through the caption search. The run preserves earlier work, including 43 outstanding reviews. It applies no date cutoff and uses existing captions only.
 
@@ -22,4 +22,4 @@ python3 bible.py verse "Matthew 19" --id 0668b489fdfbeb00
 python3 bible.py context 05f27326ebd3ac0e 07:14
 ```
 
-The selection is saved in the argument database. Restarting the queue preserves the same selection. The [section list](../library/arguments/selection.tsv) records the order of selection and how many new combinations each choice contributed. Use the [progress report](PROGRESS.md) for completed readings, holds and caption gaps.
+The selection is saved in the argument database. Restarting the queue preserves the same selection. The local file `library/arguments/selection.tsv` records the order of selection and how many new combinations each choice contributed. Run `python3 bible.py argument-report` with that database installed to refresh `arguments/PROGRESS.md` for completed readings, holds and caption gaps.

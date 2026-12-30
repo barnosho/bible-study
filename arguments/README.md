@@ -1,6 +1,6 @@
 # Sermon arguments
 
-[Current progress](PROGRESS.md) · [Coverage by recording](../library/arguments/coverage.tsv) · [Caption gaps](GAPS.md) · [Intervals without words](../library/arguments/intervals.tsv) · [Back to Bible](../README.md)
+[Selected sections](SELECTION.md) · [Caption gaps](GAPS.md) · [Back to Bible](../README.md)
 
 Ask a Bible question in this project. For example, “Why does James call Abraham justified by works? Trace the reasoning from the sermon, then test it against Romans 4.” The study instructions direct Codex to read the KJV, follow the preacher's argument and check the original captions. Your [convictions](../personal/convictions.md) stay separate.
 
@@ -19,7 +19,7 @@ The **22,659 deferred sections** remain fully searchable in the captions. Use `s
 | [Dillon Awes · Biblical Baptism](readings/biblical-baptism.md) | Why he appeals to the account of the Ethiopian in Acts 8 at 04:27 and how he handles objections about baptism in Jesus’ name. |
 | [Jonathan Shelley · Why Water Baptism](readings/why-water-baptism.md) | How he distinguishes the mode of baptism at 06:25 from the prior condition of faith at 07:13. |
 
-These are snapshots of readings with two passes done. The [progress page](PROGRESS.md) links to the latest notes for selected recordings. Search the database for all others. A checked passage can be useful while the rest of the sermon is still in progress.
+These are snapshots of readings with two passes done. With the local argument database installed, run `python3 bible.py argument-report` to generate `arguments/PROGRESS.md`. It links to the latest notes for selected recordings, coverage by recording and intervals without caption words. Search the database for all others. A checked passage can be useful while the rest of the sermon is still in progress.
 
 **Speaker correction** · [The King James Bible](readings/dual-service.md) contains more than one service. The Jonathan Shelley attribution applies to the English sermon. The later messages have unidentified speakers.
 
@@ -43,11 +43,11 @@ Higher-risk sections and a sample of other selected sections receive an independ
 | Anchored | Automated checks verified the time span, matching caption words and validity of any KJV reference ranges. The section appears as `indexed` in the queue. |
 | Checked | The entry also passed an independent second model reading. |
 | Draft | The second reading is pending. |
-| Needs review | A validation or interpretation issue remains. See [held sections](../library/arguments/held.tsv) for details. |
+| Needs review | A validation or interpretation issue remains. See `library/arguments/held.tsv` in the local report. |
 
 **Always read the surrounding captions and cited KJV text before attributing a teaching.** A matching phrase locates the discussion. A valid reference locates a passage. Neither establishes that the paraphrase captures the speaker’s meaning or that the passage supports it. Even a checked section can omit an argument.
 
-An archive label identifies the recording. A voice can be a guest, a critic in an embedded clip or a person the preacher quotes. For instance, [Anderson introduces a response at 00:03](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/DEBUNKED_Errors_King_James_Bible.mp4#t=3). The original title belongs to the video he answers. [Corrections](../curation/DECISIONS.md) preserve the source labels. New [label findings](../library/arguments/label-findings.tsv) are held for comparison with the recording before adoption.
+An archive label identifies the recording. A voice can be a guest, a critic in an embedded clip or a person the preacher quotes. For instance, [Anderson introduces a response at 00:03](https://www.kjv1611only.com/video/02preaching/Sermons_Pastor_Anderson/DEBUNKED_Errors_King_James_Bible.mp4#t=3). The original title belongs to the video he answers. [Corrections](../curation/DECISIONS.md) preserve the source labels. Check new findings in `library/arguments/label-findings.tsv` against the recording before adopting them.
 
 ## Search from the Bible folder
 

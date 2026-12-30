@@ -12,7 +12,7 @@ Ask a question in a Codex chat opened in this folder. The project uses the King 
 
 | To explore | Open |
 |---|---|
-| Doctrinal arguments by recording, speaker, verse and role | [Argument index](arguments/README.md) · [Progress](arguments/PROGRESS.md) · [Caption gaps](arguments/GAPS.md) |
+| Doctrinal arguments by recording, speaker, verse and role | [Argument index](arguments/README.md) · [Selected sections](arguments/SELECTION.md) · [Caption gaps](arguments/GAPS.md) |
 | A question with Scripture, arguments and sermon timestamps | [Study index](doctrine/README.md) |
 | The wider range of subjects in the archive | [Doctrinal concordance](TOPICS.md) |
 | What you have explicitly affirmed | [Convictions](personal/convictions.md) · [Open questions](personal/questions.md) · [History](personal/history.md) |
@@ -26,11 +26,13 @@ A useful first study is [James and Paul on justification](doctrine/james-2-and-r
 
 Open **Bible** as a local folder in Codex. The project instructions travel with the folder. A chat opened somewhere else may have different instructions. You can ask Codex to check or refresh the collection whenever you want. There is no separate subscription, website or database server to manage here.
 
-The local Git history covers the KJV snapshot, research notes, convictions, corrections and tools. The downloaded catalog, compressed captions, SQLite index and title vectors live under `library/` outside Git. Keep that folder in a private backup for an exact copy of the archive. A future download may differ. No remote repository is configured by this project.
+Git tracks the KJV snapshot, research notes, convictions, corrections and tools. The downloaded catalog, compressed captions, SQLite indexes and title vectors live under `library/` outside Git. Keep that folder in a private backup for an exact copy of the archive. A future download may differ.
+
+With the argument database installed, run `python3 bible.py argument-status` for current counts or `python3 bible.py argument-report` to generate `arguments/PROGRESS.md` and its linked tables locally.
 
 ## Research tools
 
-Run from the Bible folder with Python 3.9 or later and SQLite FTS5. Normal study searches run locally. Commands are optional for the reader.
+Run from the Bible folder with Python 3.9 or later and SQLite FTS5. The `read` and `find` commands work immediately from the bundled KJV. Without a local index they build a temporary one in memory. Sermon searches require the caption library. Commands are optional for the reader.
 
 ```sh
 python3 bible.py read "James 2:14-26"
@@ -52,7 +54,7 @@ python3 bible.py status --by-source
 
 **Scripture links.** Reviewed passage links appear first. The index also looks for spoken references and sequences of eight consecutive words unique to one verse in the KJV. These are leads. A quotation can be incomplete or misheard, and a shared phrase does not establish a preacher’s conclusion. The local KJV supplies the words to quote.
 
-**Related titles.** On this Mac, Apple’s English sentence model ranks titles alongside topic terms and matching words. An English model has limited value for non-English content. Search the captions to substantiate an argument. The other tools work independently of the model.
+**Related titles.** The `related` command matches title words and topic aliases. On macOS, `python3 bible.py vectors` adds ranking from Apple’s English sentence model. Search the captions to substantiate an argument.
 
 ## Maintenance
 

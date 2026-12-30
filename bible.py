@@ -10,10 +10,12 @@ import sqlite3
 import subprocess
 import sys
 from functools import lru_cache
+from pathlib import Path
 
 from tools.audit import label, outline, read_labels, review
 from tools.core import (
     CAT,
+    DB,
     LIB,
     ROOT,
     book_names,
@@ -66,9 +68,13 @@ def find(c, a):
     return len(rows)
 
 
-def select_sermon(c, ident):
+def validate_sermon_id(ident):
     if not re.fullmatch("[a-f0-9]{4,16}", ident):
-        raise ValueError("Use the sermon ID shown by search.")
+        raise ValueError("Use 4 to 16 lowercase hexadecimal characters from the sermon ID.")
+
+
+def select_sermon(c, ident):
+    validate_sermon_id(ident)
     options = c.execute("SELECT * FROM sermons WHERE id LIKE ? LIMIT 2", (ident + "%",)).fetchall()
     if len(options) != 1:
         raise ValueError("Unknown or ambiguous sermon ID. Use the full 16 characters.")
@@ -142,14 +148,30 @@ def filters(c, a):
         params.append("%" + a.title + "%")
     if a.full:
         where.append("s.duration>=1200 AND instr(lower(s.folder),'clip')=0")
-    if a.id:
+    if a.id is not None:
         where.append("s.id=?")
         r = select_sermon(c, a.id)
-        params.append(r["duplicate_of"] or r["id"])
+        # Only the transcript index is deduplicated. Each listing has its own metadata.
+        params.append(r["id"] if a.command == "titles" else r["duplicate_of"] or r["id"])
     return (" AND " + " AND ".join(where) if where else ""), params
 
 
-def results(rows, a):
+def group_limit(c, a):
+    """Avoid scanning every matching passage for unavailable speaker labels."""
+    if not a.diverse or not (a.preacher or a.id):
+        return a.limit
+    if a.id:
+        return 1
+    where, params = filters(c, a)
+    labels = c.execute(
+        "SELECT count(DISTINCT s.preacher) FROM sermons s "
+        "WHERE s.excluded IS NULL AND s.local=1" + where, params,
+    ).fetchone()[0]
+    return min(a.limit, max(1, labels))
+
+
+def results(c, rows, a):
+    limit = group_limit(c, a)
     seen = set()
     for r in rows:
         key = r["preacher"].lower() if a.diverse else (r["id"], r["start"]) if a.all else r["id"]
@@ -160,7 +182,7 @@ def results(rows, a):
         if "evidence" in r.keys():
             print("  Candidate match by " + r["evidence"])
         print("  " + r["sample"])
-        if len(seen) >= a.limit:
+        if len(seen) >= limit:
             break
     return len(seen)
 
@@ -174,9 +196,10 @@ def search(c, a):
       WHERE spoken MATCH ? AND s.excluded IS NULL AND s.local=1"""
         + where
         + """
-      ORDER BY spoken.rank LIMIT ?"""
+      ORDER BY spoken.rank"""
     )
-    return results(c.execute(sql, (q, *params, max(200, a.limit * 30))), a)
+    # results() stops the ranked cursor after grouping by sermon or speaker.
+    return results(c, c.execute(sql, (q, *params)), a)
 
 
 def verse(c, a):
@@ -197,19 +220,19 @@ def verse(c, a):
         + where
         + """
       GROUP BY p.id ORDER BY explicit+quoted DESC, n DESC,
-        (s.title LIKE ?) DESC, s.duration>=1200 DESC,p.id LIMIT ?"""
+        (s.title LIKE ?) DESC, s.duration>=1200 DESC,p.id"""
     )
     from tools.audit import reviewed
 
     hand = reviewed(c, b, ch, lo, hi, where, params)
-    auto = c.execute(sql, (b, ch, lo, hi, *params, "%" + focus + "%", max(300, a.limit * 40)))
-    return results(itertools.chain(hand, auto), a)
+    auto = c.execute(sql, (b, ch, lo, hi, *params, "%" + focus + "%"))
+    return results(c, itertools.chain(hand, auto), a)
 
 
 def browse(c, a):
     where, params = filters(c, a)
     if a.command == "related":
-        from tools.semantic import rank
+        from tools.semantic import BIN, VECS, rank
 
         options = {
             r["id"]: r
@@ -222,22 +245,27 @@ def browse(c, a):
         from tools.labels import plain
         from tools.topics import expand
 
-        aliases = expand(a.query)
+        aliases = [plain(s) for s in expand(a.query)]
         query = set(plain(a.query).split()) - set(
             "the a an can with for how to does my is who and what to us i on this you these why be are".split()
         )
 
         def boost(title):
             txt = plain(title)
-            return 0.12 * len(set(txt.split()) & query) + 0.38 * any(
-                plain(s) in txt for s in aliases
-            )
+            return 0.12 * len(set(txt.split()) & query) + 0.38 * any(s in txt for s in aliases)
 
-        weighted = [
-            (score + boost(options[sid]["title"]), sid)
-            for sid, score in rank(a.query)
-            if sid in options
-        ]
+        if BIN.is_file() and VECS.is_file():
+            weighted = [
+                (score + boost(options[sid]["title"]), sid)
+                for sid, score in rank(a.query)
+                if sid in options
+            ]
+        else:
+            print("Matching title words and topic aliases. Optional macOS vectors are absent.")
+            weighted = [
+                (score, sid) for sid, row in options.items()
+                if (score := boost(row["title"])) > 0
+            ]
         rows = (options[sid] for score, sid in sorted(weighted, reverse=True))
     else:
         if a.missing:
@@ -313,7 +341,7 @@ def main():
         ("search", "Search timed sermon passages by words", search),
         ("verse", "Find possible sermon references to a passage", verse),
         ("titles", "Look up a sermon, including uncaptioned recordings", browse),
-        ("related", "Find conceptually related sermon titles on this Mac", browse),
+        ("related", "Match title words and topics, with optional macOS vectors", browse),
         ("context", "Read original captions around a timestamp or between timestamps", context),
         ("status", "Show local coverage", status),
         ("label", "Inspect a recording’s original and corrected labels", None),
@@ -378,6 +406,8 @@ def main():
         if cmd in ("verse", "search"):
             p.add_argument("--all", action="store_true", help="allow several results per sermon")
     a = parser.parse_args()
+    if getattr(a, "id", None) is not None:
+        validate_sermon_id(a.id)
     if getattr(a, "claim_tool", False):
         from tools.claims.reader import execute
 
@@ -433,7 +463,14 @@ def main():
         return
     if not 1 <= getattr(a, "limit", 1) <= 1000:
         raise ValueError("Choose a limit from 1 to 1000.")
-    c = connect()
+    if a.command in ("read", "find") and not DB.exists():
+        # A fresh checkout contains the complete KJV. Leave the sermon library untouched.
+        from tools.build import scripture as index_scripture
+
+        c = connect(Path(":memory:"), write=True)
+        index_scripture(c)
+    else:
+        c = connect()
     if not a.fn(c, a):
         print("No matches in the current index. Check coverage, other wording or related chapters.")
     c.close()

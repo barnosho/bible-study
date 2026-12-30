@@ -58,6 +58,7 @@ class Tools(unittest.TestCase):
             list(core.ROOT.glob("*.md"))
             + list((core.ROOT / "doctrine").glob("*.md"))
             + list((core.ROOT / "curation").glob("*.md"))
+            + [core.ROOT / "arguments" / name for name in ("README.md", "SELECTION.md")]
         ):
             for url in re.findall(r"\]\(([^)]+)\)", p.read_text()):
                 if not url.startswith(("https:", "http:", "#")):
@@ -111,7 +112,9 @@ class Library(unittest.TestCase):
             for line in path.read_text().splitlines():
                 if ".vtt)" not in line:
                     continue
-                sid = re.search(r"`([0-9a-f]{16})`", line)[1]
+                match = re.search(r"\b([0-9a-f]{16})\b", line)
+                self.assertIsNotNone(match, f"Missing recording ID for VTT citation in {path}: {line}")
+                sid = match[1]
                 row = select_sermon(self.c, sid)
                 self.assertTrue(row["local"], (path, sid))
                 self.assertIn(row["vtt_url"], line, (path, sid))
