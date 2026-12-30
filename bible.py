@@ -117,17 +117,29 @@ def display(r, offset=None, details=None):
         print("  " + r["vtt_url"])
 
 
+def context_times(a):
+    start = timecode(a.start)
+    end = timecode(a.end) if a.end is not None else None
+    if end is not None and end <= start:
+        raise ValueError("The end time must be after the start.")
+    if a.around <= 0:
+        raise ValueError("Use a positive number of seconds for --around.")
+    return start, end
+
+
 def context(c, a):
     r = select_sermon(c, a.id)
     if not r["local"]:
         raise ValueError("No indexed caption for this entry.")
-    start = timecode(a.start)
-    lo = max(0, start - a.around)
-    hi = start + a.around if not a.end else timecode(a.end)
-    if a.end:
-        lo = start
-    if hi <= lo or start > r["duration"]:
+    start, end = context_times(a)
+    duration = r["duration"]
+    if start >= duration or (end is not None and end > duration):
         raise ValueError("Invalid time span for this recording.")
+    if end is None:
+        around = min(a.around, duration)
+        lo, hi = max(0, start - around), min(duration, start + around)
+    else:
+        lo, hi = start, end
     display(r, start, {x["id"]: x for x in catalog() if x["id"] == r["id"]})
     n = 0
     for t, u, line in read_caption(caption_path(r["id"])):
@@ -408,6 +420,8 @@ def main():
     a = parser.parse_args()
     if getattr(a, "id", None) is not None:
         validate_sermon_id(a.id)
+    if a.command == "context":
+        context_times(a)
     if getattr(a, "claim_tool", False):
         from tools.claims.reader import execute
 
